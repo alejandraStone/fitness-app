@@ -7,6 +7,7 @@ import type {
   WorkoutSet,
 } from '../workouts';
 import {
+  findAllPendingRecommendations,
   findPendingRecommendations,
   isQualifyingExercise,
   selectLatestExerciseSessions,
@@ -495,5 +496,224 @@ describe('findPendingRecommendations', () => {
     expect(
       pending(newer, [older, newer], createRoutine(), new Set(['workout-exercise-1'])),
     ).toHaveLength(1);
+  });
+});
+
+function aggregate(
+  workouts: Workout[],
+  routines: Routine[] = [createRoutine()],
+  keepWeightDecisionIds: ReadonlySet<string> = new Set(),
+) {
+  return findAllPendingRecommendations({
+    workouts,
+    routinesById: new Map(routines.map((routine) => [routine.id, routine])),
+    keepWeightDecisionIds,
+  });
+}
+
+function createPress(overrides: Partial<WorkoutExercise> = {}): WorkoutExercise {
+  return createExercise({
+    id: 'workout-exercise-press',
+    nameSnapshot: 'Prensa',
+    order: 1,
+    plannedWeightKg: 80,
+    sets: [
+      createSet({ id: 'press-set-1', setNumber: 1, reps: 10 }),
+      createSet({ id: 'press-set-2', setNumber: 2, reps: 10 }),
+      createSet({ id: 'press-set-3', setNumber: 3, reps: 10 }),
+    ],
+    ...overrides,
+  });
+}
+
+function createPullUp(overrides: Partial<WorkoutExercise> = {}): WorkoutExercise {
+  return createExercise({
+    id: 'workout-exercise-pull-up',
+    nameSnapshot: 'Dominadas',
+    order: 2,
+    plannedWeightKg: 70,
+    sets: [
+      createSet({ id: 'pull-up-set-1', setNumber: 1, reps: 8 }),
+      createSet({ id: 'pull-up-set-2', setNumber: 2, reps: 8 }),
+      createSet({ id: 'pull-up-set-3', setNumber: 3, reps: 8 }),
+    ],
+    ...overrides,
+  });
+}
+
+describe('findAllPendingRecommendations', () => {
+  it('returns pending recommendations across workouts newest first', () => {
+    const older = createWorkout({
+      id: 'workout-older',
+      date: '2026-11-08',
+      savedAt: '2026-11-08T18:00:00.000Z',
+    });
+    const newer = createWorkout({
+      id: 'workout-newer',
+      date: '2026-11-10',
+      savedAt: '2026-11-10T18:00:00.000Z',
+      exercises: [createPress()],
+    });
+    const routine = createRoutine({
+      exercises: [
+        createRoutineExercise(),
+        createRoutineExercise({
+          id: 'routine-exercise-press',
+          name: 'Prensa',
+          order: 1,
+          targetWeightKg: 80,
+        }),
+      ],
+    });
+
+    expect(aggregate([older, newer], [routine])).toEqual([
+      {
+        workoutExerciseId: 'workout-exercise-press',
+        routineExerciseId: 'routine-exercise-press',
+        exerciseName: 'Prensa',
+        repetitions: [10, 10, 10],
+        plannedRepsMax: 8,
+        plannedWeightKg: 80,
+      },
+      {
+        workoutExerciseId: 'workout-exercise-1',
+        routineExerciseId: 'routine-exercise-1',
+        exerciseName: 'Sentadilla',
+        repetitions: [8, 8, 8],
+        plannedRepsMax: 8,
+        plannedWeightKg: 50,
+      },
+    ]);
+  });
+
+  it('evaluates only the latest session per normalized exercise name', () => {
+    const older = createWorkout({
+      id: 'workout-older',
+      date: '2026-11-08',
+      savedAt: '2026-11-08T18:00:00.000Z',
+    });
+    const newer = createWorkout({
+      id: 'workout-newer',
+      date: '2026-11-10',
+      savedAt: '2026-11-10T18:00:00.000Z',
+      exercises: [
+        createExercise({
+          sets: [
+            createSet({ id: 'set-1', setNumber: 1, reps: 8 }),
+            createSet({ id: 'set-2', setNumber: 2, reps: 7 }),
+            createSet({ id: 'set-3', setNumber: 3, reps: 8 }),
+          ],
+        }),
+      ],
+    });
+
+    expect(aggregate([older, newer])).toEqual([]);
+  });
+
+  it('returns one recommendation for duplicate normalized exercise names', () => {
+    const workout = createWorkout({
+      exercises: [
+        createExercise({ order: 0 }),
+        createExercise({
+          id: 'workout-exercise-duplicate',
+          order: 1,
+        }),
+      ],
+    });
+
+    const recommendations = aggregate([workout]);
+
+    expect(recommendations).toHaveLength(1);
+    expect(recommendations[0].workoutExerciseId).toBe('workout-exercise-1');
+  });
+
+  it('skips workouts whose source routine no longer exists', () => {
+    expect(aggregate([createWorkout()], [])).toEqual([]);
+  });
+
+  it('skips workouts with an ambiguous routine match', () => {
+    const routine = createRoutine({
+      exercises: [
+        createRoutineExercise(),
+        createRoutineExercise({ id: 'routine-exercise-2', order: 1 }),
+      ],
+    });
+
+    expect(aggregate([createWorkout()], [routine])).toEqual([]);
+  });
+
+  it('skips recommendations whose current planned weight changed', () => {
+    const routine = createRoutine({
+      exercises: [createRoutineExercise({ targetWeightKg: 55 })],
+    });
+
+    expect(aggregate([createWorkout()], [routine])).toEqual([]);
+  });
+
+  it('skips decided exercises but keeps other pending recommendations', () => {
+    const workout = createWorkout({
+      exercises: [createExercise(), createPress()],
+    });
+    const routine = createRoutine({
+      exercises: [
+        createRoutineExercise(),
+        createRoutineExercise({
+          id: 'routine-exercise-press',
+          name: 'Prensa',
+          order: 1,
+          targetWeightKg: 80,
+        }),
+      ],
+    });
+
+    expect(
+      aggregate([workout], [routine], new Set(['workout-exercise-1'])),
+    ).toEqual([
+      expect.objectContaining({
+        workoutExerciseId: 'workout-exercise-press',
+      }),
+    ]);
+  });
+
+  it('orders results by date, display order and normalized name', () => {
+    const newer = createWorkout({
+      id: 'workout-newer',
+      date: '2026-11-12',
+      savedAt: '2026-11-12T18:00:00.000Z',
+      exercises: [createPress(), createExercise()],
+    });
+    const older = createWorkout({
+      id: 'workout-older',
+      date: '2026-11-10',
+      savedAt: '2026-11-10T18:00:00.000Z',
+      exercises: [createPullUp()],
+    });
+    const routine = createRoutine({
+      exercises: [
+        createRoutineExercise(),
+        createRoutineExercise({
+          id: 'routine-exercise-press',
+          name: 'Prensa',
+          order: 1,
+          targetWeightKg: 80,
+        }),
+        createRoutineExercise({
+          id: 'routine-exercise-pull-up',
+          name: 'Dominadas',
+          order: 2,
+          targetWeightKg: 70,
+        }),
+      ],
+    });
+
+    expect(
+      aggregate([older, newer], [routine]).map(
+        (recommendation) => recommendation.workoutExerciseId,
+      ),
+    ).toEqual([
+      'workout-exercise-1',
+      'workout-exercise-press',
+      'workout-exercise-pull-up',
+    ]);
   });
 });

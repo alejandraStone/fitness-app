@@ -1,31 +1,34 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import {
   ActivityIndicator,
   Button,
   Icon,
   IconButton,
-  List,
-  Menu,
   Surface,
   Text,
-} from 'react-native-paper';
+} from "react-native-paper";
 
-import type { ScheduledRoutineEntry } from '../../application/routines/schedule-resolution';
-import type { RoutineId } from '../../domain/routines';
-import type { WorkoutId, WorkoutSummary } from '../../domain/workouts';
-import { Card } from '../../shared/ui/Card';
-import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
-import { ErrorBanner } from '../../shared/ui/ErrorBanner';
-import { colors, radii, spacing } from '../../shared/ui/theme';
-import { getAssignmentRemovalCopy } from './scheduled-routine-copy';
+import type { ScheduledRoutineEntry } from "../../application/routines/schedule-resolution";
+import type { RoutineId } from "../../domain/routines";
+import type { WorkoutId, WorkoutSummary } from "../../domain/workouts";
+import { AppButton } from "../../shared/ui/AppButton";
+import { Card } from "../../shared/ui/Card";
+import { ErrorBanner } from "../../shared/ui/ErrorBanner";
+import {
+  fonts,
+  fontSizes,
+  radii,
+  spacing,
+  workoutSummaryColors,
+} from "../../shared/ui/theme";
+import { RoutineThumbnailIllustration } from "./RoutineThumbnailIllustration";
 
 export interface ScheduledDayListProps {
   title: string;
   entries: readonly ScheduledRoutineEntry[];
   loading: boolean;
   errorMessage: string | null;
-  removingAssignmentId: string | null;
   /** False hides workout-dependent actions when workout state is unavailable. */
   workoutsAvailable: boolean;
   /** True when the selected date is after today. */
@@ -38,22 +41,20 @@ export interface ScheduledDayListProps {
   onOpenRoutine: (routineId: RoutineId) => void;
   onRecordWorkout: (routineId: RoutineId) => void;
   onOpenWorkout: (workoutId: WorkoutId) => void;
-  onRemoveAssignment: (entry: ScheduledRoutineEntry) => void;
 }
 
 /**
  * Selected-date schedule section.
  *
- * Routines are presented as plans, never as completed workouts. The card opens
- * the routine summary; the compact overflow menu only manages the one-time
- * assignment to the selected date.
+ * Routines are presented as plans, never as completed workouts. The card and
+ * the open action lead to the routine summary; the full-width workout action
+ * records or opens the saved workout for the selected date.
  */
 export function ScheduledDayList({
   title,
   entries,
   loading,
   errorMessage,
-  removingAssignmentId,
   workoutsAvailable,
   isFutureDate,
   workoutsByRoutine,
@@ -63,12 +64,15 @@ export function ScheduledDayList({
   onOpenRoutine,
   onRecordWorkout,
   onOpenWorkout,
-  onRemoveAssignment,
 }: ScheduledDayListProps) {
+  const [lastContentHeight, setLastContentHeight] = useState<number | null>(
+    null,
+  );
+
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle} variant="headlineSmall">
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
           {title}
         </Text>
         {!loading && errorMessage === null && entries.length > 0 ? (
@@ -76,8 +80,11 @@ export function ScheduledDayList({
             compact
             contentStyle={styles.sectionAddContent}
             icon="plus"
-            mode="text"
+            labelStyle={styles.sectionAddLabel}
+            mode="outlined"
             onPress={onAssignRoutine}
+            style={styles.sectionAddButton}
+            textColor={workoutSummaryColors.action}
           >
             Añadir
           </Button>
@@ -90,9 +97,10 @@ export function ScheduledDayList({
           <Button
             compact
             icon="refresh"
+            labelStyle={styles.retryLabel}
             mode="text"
             onPress={onRetry}
-            textColor={colors.primary}
+            textColor={workoutSummaryColors.text}
           >
             Reintentar
           </Button>
@@ -100,61 +108,72 @@ export function ScheduledDayList({
       ) : null}
 
       {loading ? (
-        <Surface elevation={0} style={styles.loadingCard}>
-          <ActivityIndicator color={colors.primary} size={20} />
-          <Text style={styles.mutedText} variant="bodySmall">
-            Cargando este día…
-          </Text>
+        <Surface
+          elevation={0}
+          style={[
+            styles.loadingCard,
+            lastContentHeight !== null && { minHeight: lastContentHeight },
+          ]}
+        >
+          <ActivityIndicator color={workoutSummaryColors.text} size={20} />
+          <Text style={styles.mutedText}>Cargando este día…</Text>
         </Surface>
-      ) : entries.length === 0 ? (
-        errorMessage !== null ? null : (
-          <Surface elevation={0} style={styles.emptyCard}>
-            <Icon
-              color={colors.primary}
-              size={32}
-              source="calendar-blank-outline"
-            />
-            <Text style={styles.emptyTitle} variant="titleMedium">
-              No hay rutinas para este día
-            </Text>
-            <View style={styles.emptyActions}>
-              <Button
-                contentStyle={styles.actionButtonContent}
-                icon="calendar-plus"
-                mode="contained"
-                onPress={onAssignRoutine}
-                style={styles.actionButton}
-              >
-                Usar una rutina
-              </Button>
-              <Button
-                contentStyle={styles.actionButtonContent}
-                icon="plus"
-                mode="outlined"
-                onPress={onCreateRoutine}
-                style={styles.actionButton}
-              >
-                Crear rutina
-              </Button>
-            </View>
-          </Surface>
-        )
       ) : (
-        <View style={styles.list}>
-          {entries.map((entry) => (
-            <ScheduledRoutineCard
-              entry={entry}
-              isFutureDate={isFutureDate}
-              key={entry.routine.id}
-              onOpenRoutine={onOpenRoutine}
-              onRecordWorkout={onRecordWorkout}
-              onOpenWorkout={onOpenWorkout}
-              onRemoveAssignment={onRemoveAssignment}
-              removingAssignmentId={removingAssignmentId}
-              workoutsAvailable={workoutsAvailable}
-              workout={workoutsByRoutine.get(entry.routine.id)}
-            />
-          ))}
+        <View
+          onLayout={(event) => {
+            const nextHeight = event.nativeEvent.layout.height;
+            if (nextHeight > 0 && nextHeight !== lastContentHeight) {
+              setLastContentHeight(nextHeight);
+            }
+          }}
+        >
+          {entries.length === 0 ? (
+            errorMessage !== null ? null : (
+              <Surface elevation={0} style={styles.emptyCard}>
+                <Icon
+                  color={workoutSummaryColors.text}
+                  size={32}
+                  source="calendar-remove-outline"
+                />
+                <Text style={styles.emptyTitle}>
+                  No hay rutinas para este día
+                </Text>
+                <View style={styles.emptyActions}>
+                  <AppButton
+                    contentStyle={styles.actionButtonContent}
+                    icon="clipboard-list"
+                    label="Usar una rutina"
+                    onPress={onAssignRoutine}
+                    style={styles.actionButton}
+                    variant="summaryAction"
+                  />
+                  <AppButton
+                    contentStyle={styles.actionButtonContent}
+                    icon="plus"
+                    label="Crear rutina"
+                    onPress={onCreateRoutine}
+                    style={styles.actionButton}
+                    variant="summaryAccent"
+                  />
+                </View>
+              </Surface>
+            )
+          ) : (
+            <View style={styles.list}>
+              {entries.map((entry) => (
+                <ScheduledRoutineCard
+                  entry={entry}
+                  isFutureDate={isFutureDate}
+                  key={entry.routine.id}
+                  onOpenRoutine={onOpenRoutine}
+                  onRecordWorkout={onRecordWorkout}
+                  onOpenWorkout={onOpenWorkout}
+                  workoutsAvailable={workoutsAvailable}
+                  workout={workoutsByRoutine.get(entry.routine.id)}
+                />
+              ))}
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -163,144 +182,132 @@ export function ScheduledDayList({
 
 interface ScheduledRoutineCardProps {
   entry: ScheduledRoutineEntry;
-  removingAssignmentId: string | null;
   workoutsAvailable: boolean;
   isFutureDate: boolean;
   workout: WorkoutSummary | undefined;
   onOpenRoutine: (routineId: RoutineId) => void;
   onRecordWorkout: (routineId: RoutineId) => void;
   onOpenWorkout: (workoutId: WorkoutId) => void;
-  onRemoveAssignment: (entry: ScheduledRoutineEntry) => void;
 }
 
 function ScheduledRoutineCard({
   entry,
-  removingAssignmentId,
   workoutsAvailable,
   isFutureDate,
   workout,
   onOpenRoutine,
   onRecordWorkout,
   onOpenWorkout,
-  onRemoveAssignment,
 }: ScheduledRoutineCardProps) {
-  const [menuVisible, setMenuVisible] = useState(false);
-  const [removeVisible, setRemoveVisible] = useState(false);
-
-  const { routine, assignment, recurring } = entry;
+  const { routine } = entry;
   const exerciseCount = routine.exercises.length;
-  const removalCopy =
-    assignment === undefined ? null : getAssignmentRemovalCopy(recurring);
+  const registered = workout !== undefined;
+  const stateLabel = registered ? "Completado" : "Por hacer";
   const showWorkoutAction =
     workoutsAvailable && (workout !== undefined || !isFutureDate);
 
+  // Scheduled routine card. The arrow action opens Routine Detail; the
+  // full-width workout action records or opens the saved workout for the
+  // selected date.
   return (
     <Card
-      accessibilityLabel={`Abrir rutina ${routine.name}`}
+      accessibilityLabel={`Abrir rutina ${routine.name}. ${exerciseCount} ${
+        exerciseCount === 1 ? "ejercicio" : "ejercicios"
+      }. ${stateLabel}.`}
       onPress={() => onOpenRoutine(routine.id)}
+      style={styles.card}
     >
       <View style={styles.cardHeader}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={styles.thumbnail}
+        >
+          <RoutineThumbnailIllustration />
+        </View>
+
         <View style={styles.cardTitleGroup}>
-          <Text
-            numberOfLines={2}
-            style={styles.cardTitle}
-            variant="titleMedium"
-          >
+          <Text numberOfLines={2} style={styles.cardTitle}>
             {routine.name}
           </Text>
+
           <View style={styles.metaRow}>
             <Icon
-              color={colors.textMuted}
-              size={16}
+              color={workoutSummaryColors.textMuted}
+              size={15}
               source="dumbbell"
             />
-            <Text style={styles.mutedText} variant="bodySmall">
-              {exerciseCount}{' '}
-              {exerciseCount === 1 ? 'ejercicio' : 'ejercicios'}
+            <Text style={styles.metaText}>
+              {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}
+            </Text>
+          </View>
+
+          <View style={[styles.stateChip, registered && styles.registeredChip]}>
+            <Icon
+              color={
+                registered
+                  ? workoutSummaryColors.onPositive
+                  : workoutSummaryColors.dangerText
+              }
+              size={14}
+              source={registered ? "check" : "clock-outline"}
+            />
+            <Text
+              style={[
+                styles.stateChipText,
+                registered && styles.registeredChipText,
+              ]}
+            >
+              {stateLabel}
             </Text>
           </View>
         </View>
 
-        {assignment !== undefined ? (
-          <Menu
-            anchor={
-              <IconButton
-                accessibilityLabel={`Opciones de ${routine.name}`}
-                disabled={removingAssignmentId !== null}
-                icon="dots-vertical"
-                onPress={(event) => {
-                  event.stopPropagation();
-                  setMenuVisible(true);
-                }}
-                style={styles.cardMenu}
-              />
-            }
-            onDismiss={() => setMenuVisible(false)}
-            visible={menuVisible}
-          >
-            <Menu.Item
-              leadingIcon="calendar-remove-outline"
-              onPress={() => {
-                setMenuVisible(false);
-                setRemoveVisible(true);
-              }}
-              title={removalCopy?.label ?? 'Quitar de este día'}
-            />
-          </Menu>
-        ) : null}
-
-        <List.Icon
-          color={colors.textMuted}
-          icon="chevron-right"
-          style={styles.chevron}
+        <IconButton
+          accessibilityLabel={`Ver rutina ${routine.name}`}
+          containerColor={workoutSummaryColors.actionSoft}
+          hitSlop={4}
+          icon="arrow-top-right"
+          iconColor={workoutSummaryColors.action}
+          mode="contained"
+          onPress={(event) => {
+            event.stopPropagation();
+            onOpenRoutine(routine.id);
+          }}
+          size={20}
+          style={styles.routineAction}
         />
       </View>
 
       {showWorkoutAction ? (
         workout === undefined ? (
-          <Button
+          <AppButton
             accessibilityLabel={`Registrar mi entrenamiento: ${routine.name}`}
-            contentStyle={styles.registerButtonContent}
+            contentStyle={styles.workoutActionContent}
             icon="play"
-            mode="contained"
+            label="Registrar mi entrenamiento"
             onPress={(event) => {
               event.stopPropagation();
               onRecordWorkout(routine.id);
             }}
-            style={styles.registerButton}
-          >
-            Registrar mi entrenamiento
-          </Button>
+            style={styles.workoutAction}
+            variant="summaryAction"
+          />
         ) : (
-          <Button
+          <AppButton
             accessibilityLabel={`Ver entrenamiento: ${routine.name}`}
-            contentStyle={styles.registerButtonContent}
+            contentStyle={styles.workoutActionContent}
             icon="eye-outline"
-            mode="contained-tonal"
+            label="Ver entrenamiento"
             onPress={(event) => {
               event.stopPropagation();
               onOpenWorkout(workout.id);
             }}
-            style={styles.registerButton}
-          >
-            Ver entrenamiento
-          </Button>
+            style={styles.workoutAction}
+            variant="summaryAccent"
+          />
         )
-      ) : null}
-
-      {removalCopy !== null ? (
-        <ConfirmDialog
-          confirmAccessibilityHint={removalCopy.accessibilityHint}
-          confirmLabel="Quitar"
-          message={removalCopy.helper}
-          onCancel={() => setRemoveVisible(false)}
-          onConfirm={() => {
-            setRemoveVisible(false);
-            onRemoveAssignment(entry);
-          }}
-          title="¿Quitar esta fecha?"
-          visible={removeVisible}
-        />
       ) : null}
     </Card>
   );
@@ -308,58 +315,83 @@ function ScheduledRoutineCard({
 
 const styles = StyleSheet.create({
   section: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
+    justifyContent: "space-between",
   },
   sectionTitle: {
+    color: workoutSummaryColors.text,
     flex: 1,
-    color: colors.text,
-    fontWeight: '800',
+    fontFamily: fonts.extraBold,
+    fontSize: fontSizes.heading,
+    fontWeight: "normal",
     letterSpacing: -0.4,
+    lineHeight: 28,
+  },
+  sectionAddButton: {
+    backgroundColor: "transparent",
+    borderColor: workoutSummaryColors.action,
+    borderRadius: radii.pill,
+    borderWidth: 1,
   },
   sectionAddContent: {
-    minHeight: 44,
+    gap: 6,
+    minHeight: 40,
+    /*
+     * Paper gives the icon an 8px start margin. The extra 4px on the left
+     * and the 12px on the right keep the visual padding symmetric.
+     */
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.md,
+  },
+  sectionAddLabel: {
+    fontFamily: fonts.bold,
+    fontWeight: "normal",
+    marginHorizontal: 0,
+  },
+  retryLabel: {
+    fontFamily: fonts.bold,
+    fontWeight: "normal",
   },
   errorGroup: {
-    alignItems: 'flex-start',
+    alignItems: "flex-start",
     gap: spacing.xs,
   },
   loadingCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.xl,
+    alignItems: "center",
+    backgroundColor: workoutSummaryColors.infoSoft,
+    borderRadius: radii.xl,
+    gap: spacing.md,
+    justifyContent: "center",
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
   },
   emptyCard: {
-    alignItems: 'center',
+    alignItems: "center",
+    backgroundColor: workoutSummaryColors.surface,
+    borderColor: workoutSummaryColors.border,
+    borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    padding: spacing.xl,
     gap: spacing.sm,
+    padding: spacing.xl,
   },
   emptyTitle: {
-    color: colors.text,
-    fontWeight: '700',
-    textAlign: 'center',
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.body,
+    fontWeight: "normal",
+    textAlign: "center",
   },
   emptyActions: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.sm,
     marginTop: spacing.sm,
+    width: "100%",
   },
   actionButton: {
     borderRadius: radii.pill,
@@ -371,39 +403,93 @@ const styles = StyleSheet.create({
   list: {
     gap: spacing.md,
   },
+  card: {
+    backgroundColor: workoutSummaryColors.surface,
+    borderColor: workoutSummaryColors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    elevation: 1,
+    shadowColor: workoutSummaryColors.shadow,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+  },
   cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.lg,
+  },
+  thumbnail: {
+    height: 70,
+    width: 70,
   },
   cardTitleGroup: {
     flex: 1,
-    gap: 2,
+    gap: 4,
+    minWidth: 0,
   },
   cardTitle: {
-    color: colors.text,
-    fontWeight: '700',
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: 19,
+    fontWeight: "normal",
+    letterSpacing: -0.3,
+    lineHeight: 24,
   },
   metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+  },
+  metaText: {
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    fontWeight: "normal",
+    lineHeight: 18,
+  },
+  stateChip: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: workoutSummaryColors.dangerSoft,
+    borderRadius: radii.pill,
+    flexDirection: "row",
+    gap: 5,
+    minHeight: 26,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  registeredChip: {
+    backgroundColor: workoutSummaryColors.actionSoft,
+  },
+  stateChipText: {
+    color: workoutSummaryColors.dangerText,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    fontWeight: "normal",
+  },
+  registeredChipText: {
+    color: workoutSummaryColors.onPositive,
   },
   mutedText: {
-    color: colors.textMuted,
-    lineHeight: 20,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.tiny,
+    fontWeight: "normal",
+    lineHeight: 18,
   },
-  cardMenu: {
+  routineAction: {
+    alignSelf: "flex-start",
     margin: 0,
+    /* Centers the 36px button with the 24px routine title line. */
+    marginTop: -6,
   },
-  chevron: {
-    margin: 0,
-  },
-  registerButton: {
+  workoutAction: {
+    alignSelf: "stretch",
     borderRadius: radii.pill,
     marginTop: spacing.xs,
   },
-  registerButtonContent: {
+  workoutActionContent: {
     minHeight: 44,
   },
 });

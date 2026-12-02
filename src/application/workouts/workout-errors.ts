@@ -26,6 +26,7 @@ export type WorkoutErrorCode =
   | 'workout.update.failed'
   | 'workout.structure.changed'
   | 'workout.month.invalid'
+  | 'workout.metrics.load.failed'
   | typeof DUPLICATE_WORKOUT_CODE;
 
 /** One workout failure addressed to a form field or operation target. */
@@ -141,5 +142,14 @@ export function workoutMonthInvalidError(): WorkoutError {
     field: 'month',
     code: 'workout.month.invalid',
     message: 'El mes indicado no es válido.',
+  };
+}
+
+/** Creates the error returned when weekly training metrics cannot be read. */
+export function workoutMetricsLoadFailedError(): WorkoutError {
+  return {
+    field: 'metrics',
+    code: 'workout.metrics.load.failed',
+    message: 'No se pudieron cargar tus métricas. Inténtalo de nuevo.',
   };
 }

@@ -5,12 +5,13 @@ import {
   parseDateOnly,
   type CalendarMonth,
   type DateOnly,
-} from '../../domain/routines';
+} from "../../domain/routines";
 
 /** A fixed six-week grid keeps month navigation from shifting the layout. */
 export const CALENDAR_GRID_CELLS = 42;
 
 /** Builds a Monday-first calendar grid with blanks around the month dates. */
+//esto crea un arreglo de 42 elementos, que representa un calendario de 6 semanas, donde cada elemento es un objeto DateOnly o null. Los elementos null representan los días que no pertenecen al mes actual, mientras que los elementos DateOnly representan los días del mes actual.
 export function buildCalendarGrid(
   year: number,
   month: number,
@@ -37,13 +38,13 @@ export function buildCalendarGrid(
  * Kept as a re-export so existing screen imports remain stable; the canonical
  * implementation lives in the routines domain for non-UI callers.
  */
-export { todayDateOnly } from '../../domain/routines';
+export { todayDateOnly } from "../../domain/routines";
 
 /** Returns the calendar month containing a date-only value. */
 export function monthOfDateOnly(date: DateOnly): CalendarMonth {
   const parsed = parseDateOnly(date);
   if (parsed === null) {
-    throw new Error('Invalid date-only value.');
+    throw new Error("Invalid date-only value.");
   }
 
   return { year: parsed.year, month: parsed.month };

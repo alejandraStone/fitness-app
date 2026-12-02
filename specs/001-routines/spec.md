@@ -4,7 +4,7 @@
 
 Allow users to create and manage personal workout routines, configure their exercises, and schedule routines on recurring weekdays or specific calendar dates.
 
-The feature also provides the planning functionality required by the Home calendar.
+The feature also provides the planning functionality required by the Home weekly calendar.
 
 ## 2. Scope
 
@@ -14,7 +14,7 @@ The feature also provides the planning functionality required by the Home calend
 - Configure exercise entries within a routine.
 - Schedule routines on recurring weekdays and individual dates.
 - Add an existing routine to a date and optionally repeat it on other weekdays.
-- View scheduled routines on the Home calendar.
+- View scheduled routines on the Home weekly calendar.
 - Start routine creation from the Home calendar without assigning the selected date; allow choosing recurring weekdays during creation.
 - Preserve historical workout data when routines change or are deleted.
 - Store routine configuration and scheduling locally.
@@ -157,26 +157,27 @@ The assignment interface MUST allow multiple different routines to be added to t
 
 Scheduling MUST NOT create a workout record or imply completion.
 
-### FR-08: Home calendar
+### FR-08: Home weekly calendar
 
-The Home screen MUST provide a calendar that supports monthly navigation and date selection.
+The Home screen MUST provide a weekly calendar that supports Monday–Sunday week navigation and date selection.
 
 The calendar MUST:
 - Visually distinguish dates with scheduled routines from dates without scheduled routines.
 - Display the routines effectively scheduled for the selected date.
 - Combine recurring and individual-date assignments without duplicates.
 - Reflect saved changes to routines and scheduling.
-- Allow navigation between months and selection of dates in the displayed month.
+- Allow navigation between weeks and selection of dates in the displayed week.
+- Keep the selected date on the same weekday when the displayed week changes.
 
-Changing the selected date MUST NOT modify scheduling assignments.
+Changing the selected date or the displayed week MUST NOT modify scheduling assignments.
 
 A scheduled routine MUST NOT be treated as a completed workout. Completion status MUST come from saved workout records, not from the calendar schedule.
 
-The exact visual treatment is defined by the project's design documentation.
+The Home weekly dashboard composition, saved-workout markers and weekly metrics are defined by `specs/004-home/spec.md`. The exact visual treatment is defined by the project's design documentation.
 
 ### FR-09: Creating a routine from Home
 
-Users MUST be able to start routine creation from the Home calendar.
+Users MUST be able to start routine creation from the Home weekly calendar.
 
 Creating a routine MUST NOT assign it to the selected date or create a one-time assignment. A new routine MAY start with zero or more recurring weekdays selected during creation.
 
@@ -262,13 +263,17 @@ Removing either assignment MUST leave the other intact.
 
 **Then** it MUST appear on that date without changing its recurring schedule. Other routines MUST also be allowed on the same date.
 
-### AC-08: Display calendar planning
+### AC-08: Display weekly calendar planning
 
 **Given** routines have recurring or individual-date assignments,
 
-**When** the user selects a date on the Home calendar,
+**When** the user selects a date on the Home weekly calendar,
 
 **Then** the application MUST display the routines scheduled for that date without duplicates or falsely marking them as completed.
+
+**When** the user moves to the previous or next week,
+
+**Then** the displayed week MUST move by exactly seven days and the selected date MUST remain on the same weekday.
 
 ### AC-09: Create from Home with planning and without a one-time assignment
 

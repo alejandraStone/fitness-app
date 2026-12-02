@@ -85,6 +85,12 @@ function createRepository(
     async findSummariesByDateRange(): Promise<WorkoutSummary[]> {
       throw new Error('Not used in this test.');
     },
+    async findTrainingMetricsByDateRange(): Promise<{
+      workoutCount: number;
+      totalVolumeKg: number;
+    }> {
+      throw new Error('Not used in this test.');
+    },
     async findPreviousPerformanceCandidates(): Promise<Workout[]> {
       throw new Error('Not used in this test.');
     },

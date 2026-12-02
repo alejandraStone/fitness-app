@@ -125,6 +125,19 @@ export interface WorkoutSummary {
 }
 
 /**
+ * Derived training totals for one date range.
+ *
+ * The values are calculated from saved workouts only. Nothing is persisted for
+ * this aggregate.
+ */
+export interface TrainingMetrics {
+  /** Number of distinct saved workouts in the range. */
+  workoutCount: number;
+  /** Sum of `weightKg × reps` across every recorded set in the range. */
+  totalVolumeKg: number;
+}
+
+/**
  * Immutable snapshot used while recording a workout.
  *
  * The context is captured when recording begins and remains unchanged if the

@@ -8,7 +8,7 @@
  * Requirements: `specs/003-progression/spec.md` FR-01 to FR-03.
  */
 
-import type { Routine } from '../routines';
+import type { Routine, RoutineId } from '../routines';
 import {
   isMoreRecentWorkout,
   normalizeExerciseName,
@@ -33,6 +33,16 @@ export interface PendingRecommendationsInput {
   workouts: readonly Workout[];
   /** Current source routine, or `null` when it was deleted. */
   routine: Routine | null;
+  /** Workout exercises with an explicit keep-weight decision. */
+  keepWeightDecisionIds: ReadonlySet<WorkoutExerciseId>;
+}
+
+/** Input required to aggregate every pending recommendation. */
+export interface AllPendingRecommendationsInput {
+  /** Every saved workout, used to determine the latest session per exercise name. */
+  workouts: readonly Workout[];
+  /** Current routines indexed by their stable identifier. */
+  routinesById: ReadonlyMap<RoutineId, Routine>;
   /** Workout exercises with an explicit keep-weight decision. */
   keepWeightDecisionIds: ReadonlySet<WorkoutExerciseId>;
 }
@@ -110,37 +120,130 @@ export function findPendingRecommendations(
       continue;
     }
 
-    if (!isQualifyingExercise(exercise)) {
-      continue;
-    }
-
-    const routineMatches = routine.exercises.filter(
-      (routineExercise) =>
-        normalizeExerciseName(routineExercise.name) === normalizedName,
+    const recommendation = buildPendingRecommendation(
+      exercise,
+      routine,
+      keepWeightDecisionIds,
     );
-    if (routineMatches.length !== 1) {
-      continue;
+    if (recommendation !== null) {
+      recommendations.push(recommendation);
     }
-
-    if (routineMatches[0].targetWeightKg !== exercise.plannedWeightKg) {
-      continue;
-    }
-
-    if (keepWeightDecisionIds.has(exercise.id)) {
-      continue;
-    }
-
-    recommendations.push({
-      workoutExerciseId: exercise.id,
-      routineExerciseId: routineMatches[0].id,
-      exerciseName: exercise.nameSnapshot,
-      repetitions: orderSets(exercise.sets).map((set) => set.reps),
-      plannedRepsMax: exercise.plannedRepsMax,
-      plannedWeightKg: exercise.plannedWeightKg,
-    });
   }
 
   return recommendations;
+}
+
+/**
+ * Returns every pending recommendation across all saved workouts.
+ *
+ * Only the latest session of each normalized exercise name is evaluated, using
+ * exactly the same eligibility rules as Workout Detail. The source routine is
+ * resolved by the workout's historical routine identifier, so a deleted routine
+ * simply produces no recommendation. Results are ordered deterministically by
+ * workout date descending, exercise display order ascending and normalized
+ * exercise name ascending.
+ */
+export function findAllPendingRecommendations(
+  input: AllPendingRecommendationsInput,
+): ProgressionRecommendation[] {
+  const { workouts, routinesById, keepWeightDecisionIds } = input;
+  const latestSessions = selectLatestExerciseSessions(workouts);
+  const pending: {
+    recommendation: ProgressionRecommendation;
+    session: LatestExerciseSession;
+  }[] = [];
+
+  for (const session of latestSessions.values()) {
+    const routine = routinesById.get(session.workout.routineId);
+    if (routine === undefined) {
+      continue;
+    }
+
+    const recommendation = buildPendingRecommendation(
+      session.exercise,
+      routine,
+      keepWeightDecisionIds,
+    );
+    if (recommendation !== null) {
+      pending.push({ recommendation, session });
+    }
+  }
+
+  pending.sort(comparePendingRecommendations);
+
+  return pending.map(({ recommendation }) => recommendation);
+}
+
+/**
+ * Applies the shared pending conditions for one latest exercise session.
+ *
+ * The exercise must qualify, must have exactly one matching current routine
+ * exercise with the same snapshot weight and must not have a keep-weight
+ * decision. Returning `null` means the recommendation is not pending.
+ */
+function buildPendingRecommendation(
+  exercise: WorkoutExercise,
+  routine: Routine,
+  keepWeightDecisionIds: ReadonlySet<WorkoutExerciseId>,
+): ProgressionRecommendation | null {
+  if (!isQualifyingExercise(exercise)) {
+    return null;
+  }
+
+  const normalizedName = normalizeExerciseName(exercise.nameSnapshot);
+  const routineMatches = routine.exercises.filter(
+    (routineExercise) =>
+      normalizeExerciseName(routineExercise.name) === normalizedName,
+  );
+  if (routineMatches.length !== 1) {
+    return null;
+  }
+
+  if (routineMatches[0].targetWeightKg !== exercise.plannedWeightKg) {
+    return null;
+  }
+
+  if (keepWeightDecisionIds.has(exercise.id)) {
+    return null;
+  }
+
+  return {
+    workoutExerciseId: exercise.id,
+    routineExerciseId: routineMatches[0].id,
+    exerciseName: exercise.nameSnapshot,
+    repetitions: orderSets(exercise.sets).map((set) => set.reps),
+    plannedRepsMax: exercise.plannedRepsMax,
+    plannedWeightKg: exercise.plannedWeightKg,
+  };
+}
+
+function comparePendingRecommendations(
+  left: { session: LatestExerciseSession },
+  right: { session: LatestExerciseSession },
+): number {
+  if (left.session.workout.date !== right.session.workout.date) {
+    return left.session.workout.date < right.session.workout.date ? 1 : -1;
+  }
+
+  if (left.session.exercise.order !== right.session.exercise.order) {
+    return left.session.exercise.order - right.session.exercise.order;
+  }
+
+  const normalizedNameOrder = normalizeExerciseName(
+    left.session.exercise.nameSnapshot,
+  ).localeCompare(normalizeExerciseName(right.session.exercise.nameSnapshot));
+  if (normalizedNameOrder !== 0) {
+    return normalizedNameOrder;
+  }
+
+  if (left.session.workout.id !== right.session.workout.id) {
+    return left.session.workout.id < right.session.workout.id ? -1 : 1;
+  }
+
+  return compareIds(
+    left.session.exercise.id,
+    right.session.exercise.id,
+  );
 }
 
 function selectWorkoutExercisesByName(

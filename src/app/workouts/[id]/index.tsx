@@ -1,14 +1,19 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ProgressionRecommendation } from '../../../domain/progression';
+import type {
+  RoutineExerciseId,
+  RoutineExerciseInput,
+  RoutineId,
+} from '../../../domain/routines';
 import type { Workout, WorkoutExerciseId } from '../../../domain/workouts';
 import {
   IncreaseWeightDialog,
   ProgressionSection,
-  type ProgressionStatus,
+  useProgressionActions,
 } from '../../../features/progression';
 import {
   WorkoutDetailHeader,
@@ -28,10 +33,6 @@ import { workoutSummaryColors } from '../../../shared/ui/theme';
 type LoadStatus = 'loading' | 'ready' | 'notFound' | 'error';
 
 const LOAD_ERROR = 'No se pudo cargar el entrenamiento.';
-const DECISION_ERROR =
-  'No se pudo guardar tu decisión. Inténtalo de nuevo.';
-const INCREASE_ERROR =
-  'No se pudo actualizar el peso. Inténtalo de nuevo.';
 
 /**
  * Route for a saved workout's historical record.
@@ -49,18 +50,6 @@ export default function WorkoutDetailScreen() {
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [errorMessage, setErrorMessage] = useState(LOAD_ERROR);
-  const [recommendations, setRecommendations] = useState<
-    ProgressionRecommendation[]
-  >([]);
-  const [progressionStatus, setProgressionStatus] =
-    useState<ProgressionStatus>('loading');
-  const [savingWorkoutExerciseId, setSavingWorkoutExerciseId] =
-    useState<WorkoutExerciseId | null>(null);
-  const [decisionError, setDecisionError] = useState<string | null>(null);
-  const [increaseTarget, setIncreaseTarget] =
-    useState<ProgressionRecommendation | null>(null);
-  const [increaseError, setIncreaseError] = useState<string | null>(null);
-  const progressionRequest = useRef(0);
 
   const loadWorkout = useCallback(async () => {
     if (id === undefined) {
@@ -92,149 +81,47 @@ export default function WorkoutDetailScreen() {
     }
   }, [id, services]);
 
-  const loadProgression = useCallback(async () => {
-    const requestId = progressionRequest.current + 1;
-    progressionRequest.current = requestId;
-    setProgressionStatus('loading');
-    setRecommendations([]);
-    setDecisionError(null);
-
+  const loadRecommendations = useCallback(() => {
     if (id === undefined) {
-      return;
+      return Promise.resolve({ ok: true, recommendations: [] });
     }
 
-    try {
-      const result = await progressionServices.getWorkoutProgression(id);
-      if (progressionRequest.current !== requestId) {
-        return;
-      }
-
-      if (result.ok) {
-        setRecommendations(result.recommendations);
-        setProgressionStatus('ready');
-        return;
-      }
-
-      setRecommendations([]);
-      setProgressionStatus('error');
-    } catch {
-      if (progressionRequest.current === requestId) {
-        setRecommendations([]);
-        setProgressionStatus('error');
-      }
-    }
+    return progressionServices.getWorkoutProgression(id);
   }, [id, progressionServices]);
 
-  const keepWeight = useCallback(
-    async (workoutExerciseId: WorkoutExerciseId) => {
-      if (savingWorkoutExerciseId !== null) {
-        return;
+  const loadRoutine = useCallback(
+    async (_recommendation: ProgressionRecommendation) => {
+      if (workout === null) {
+        return null;
       }
 
-      setSavingWorkoutExerciseId(workoutExerciseId);
-      setDecisionError(null);
-
-      try {
-        const result =
-          await progressionServices.keepCurrentWeight(workoutExerciseId);
-
-        if (result.ok) {
-          setRecommendations((current) =>
-            current.filter(
-              (recommendation) =>
-                recommendation.workoutExerciseId !== workoutExerciseId,
-            ),
-          );
-          return;
-        }
-
-        setDecisionError(result.errors[0]?.message ?? DECISION_ERROR);
-      } catch {
-        setDecisionError(DECISION_ERROR);
-      } finally {
-        setSavingWorkoutExerciseId(null);
-      }
+      return routineServices.getRoutine(workout.routineId);
     },
-    [progressionServices, savingWorkoutExerciseId],
+    [routineServices, workout],
   );
 
-  const openIncreaseWeight = useCallback(
-    (recommendation: ProgressionRecommendation) => {
-      setIncreaseTarget(recommendation);
-      setIncreaseError(null);
-    },
-    [],
+  const keepCurrentWeight = useCallback(
+    (workoutExerciseId: WorkoutExerciseId) =>
+      progressionServices.keepCurrentWeight(workoutExerciseId),
+    [progressionServices],
   );
 
-  const closeIncreaseWeight = useCallback(() => {
-    setIncreaseTarget(null);
-    setIncreaseError(null);
-  }, []);
-
-  const increaseWeight = useCallback(
-    async (weightKg: number) => {
-      if (
-        increaseTarget === null ||
-        workout === null ||
-        savingWorkoutExerciseId !== null
-      ) {
-        return;
-      }
-
-      const target = increaseTarget;
-      setSavingWorkoutExerciseId(target.workoutExerciseId);
-      setIncreaseError(null);
-
-      try {
-        const routine = await routineServices.getRoutine(workout.routineId);
-        if (routine === null) {
-          setIncreaseError(INCREASE_ERROR);
-          return;
-        }
-
-        const routineExercise = routine.exercises.find(
-          (exercise) => exercise.id === target.routineExerciseId,
-        );
-        if (routineExercise === undefined) {
-          setIncreaseError(INCREASE_ERROR);
-          return;
-        }
-
-        const result = await routineServices.saveRoutineExercise(
-          routine.id,
-          {
-            name: routineExercise.name,
-            targetSets: routineExercise.targetSets,
-            targetRepsMin: routineExercise.targetRepsMin,
-            targetRepsMax: routineExercise.targetRepsMax,
-            targetWeightKg: weightKg,
-            ...(routineExercise.notes === undefined
-              ? {}
-              : { notes: routineExercise.notes }),
-          },
-          routineExercise.id,
-        );
-
-        if (!result.ok) {
-          setIncreaseError(INCREASE_ERROR);
-          return;
-        }
-
-        setRecommendations((current) =>
-          current.filter(
-            (recommendation) =>
-              recommendation.workoutExerciseId !== target.workoutExerciseId,
-          ),
-        );
-        setIncreaseTarget(null);
-      } catch {
-        setIncreaseError(INCREASE_ERROR);
-      } finally {
-        setSavingWorkoutExerciseId(null);
-      }
-    },
-    [increaseTarget, routineServices, savingWorkoutExerciseId, workout],
+  const saveRoutineExercise = useCallback(
+    (
+      routineId: RoutineId,
+      exercise: RoutineExerciseInput,
+      exerciseId?: RoutineExerciseId,
+    ) => routineServices.saveRoutineExercise(routineId, exercise, exerciseId),
+    [routineServices],
   );
+
+  const progression = useProgressionActions({
+    loadRecommendations,
+    loadRoutine,
+    keepCurrentWeight,
+    saveRoutineExercise,
+  });
+  const loadProgression = progression.load;
 
   useFocusEffect(
     useCallback(() => {
@@ -290,12 +177,12 @@ export default function WorkoutDetailScreen() {
         onFinish={leave}
         progressionSection={
           <ProgressionSection
-            errorMessage={decisionError}
-            onIncreaseWeight={openIncreaseWeight}
-            onKeepWeight={keepWeight}
-            recommendations={recommendations}
-            savingWorkoutExerciseId={savingWorkoutExerciseId}
-            status={progressionStatus}
+            errorMessage={progression.errorMessage}
+            onIncreaseWeight={progression.openIncreaseWeight}
+            onKeepWeight={progression.keepWeight}
+            recommendations={progression.recommendations}
+            savingWorkoutExerciseId={progression.savingWorkoutExerciseId}
+            status={progression.status}
           />
         }
         workout={workout}
@@ -316,21 +203,20 @@ export default function WorkoutDetailScreen() {
         {content}
       </SafeAreaView>
 
-      {increaseTarget === null ? null : (
+      {progression.increaseTarget === null ? null : (
         <IncreaseWeightDialog
-          errorMessage={increaseError}
-          key={increaseTarget.workoutExerciseId}
+          errorMessage={progression.increaseError}
+          key={progression.increaseTarget.workoutExerciseId}
           loading={
-            savingWorkoutExerciseId === increaseTarget.workoutExerciseId
+            progression.savingWorkoutExerciseId ===
+            progression.increaseTarget.workoutExerciseId
           }
-          onCancel={closeIncreaseWeight}
-          onClearError={() => {
-            setIncreaseError(null);
-          }}
+          onCancel={progression.closeIncreaseWeight}
+          onClearError={progression.clearIncreaseError}
           onConfirm={(weightKg) => {
-            void increaseWeight(weightKg);
+            void progression.increaseWeight(weightKg);
           }}
-          recommendation={increaseTarget}
+          recommendation={progression.increaseTarget}
         />
       )}
     </View>

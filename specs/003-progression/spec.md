@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Present advisory progression recommendations derived from saved workout performance. When every set of an exercise reaches its recorded maximum repetition target, Workout Detail presents the recommendation inside the saved-workout summary: a single pending recommendation uses one full recommendation card, while multiple recommendations share a compact header and expand as separate rows. The user decides whether to enter and confirm a new planned weight, keep the current one or decide later; the application never calculates or applies an increment automatically.
+Present advisory progression recommendations derived from saved workout performance. When every set of an exercise reaches its recorded maximum repetition target, Workout Detail presents the recommendation inside the saved-workout summary: a single pending recommendation uses one full recommendation card, while multiple recommendations share a compact header and expand as separate rows. Home also presents the same pending recommendations in its weekly dashboard block. The user decides whether to enter and confirm a new planned weight, keep the current one or decide later; the application never calculates or applies an increment automatically.
 
 This specification covers progression recommendations only. Progression charts and personal records are not included.
 
@@ -12,17 +12,19 @@ This specification covers progression recommendations only. Progression charts a
 
 - Evaluate saved workouts for progression recommendations.
 - Show pending recommendations in Workout Detail inside the saved-workout summary.
+- Show the same pending recommendations in the Home weekly dashboard block defined by `specs/004-home/spec.md`.
 - Let the user enter and confirm a new planned weight from the recommendation.
 - Let the user keep the current planned weight without changing the routine.
 - Let the user postpone the decision without changing the routine.
 - Persist the keep-weight decision locally.
-- Recalculate recommendations when a workout or routine changes.
+- Recalculate recommendations when a workout, routine or Home dashboard changes.
 - Store all data in SQLite and work offline.
 
 ### Out of scope
 
 - Progression charts and personal records.
-- Recommendations on Home, Workout History, Record Workout, Routine Detail, Progress tab, or Exercise Progress.
+- Recommendations on Workout History, Record Workout, Routine Detail, Progress tab, or Exercise Progress.
+- A second recommendation experience or a separate eligibility rule for Home. Home reuses this feature's rules and actions.
 - Automatic changes to the planned weight.
 - Specific weight increments or weight suggestions.
 - Recommendations for exercises with zero planned external weight.
@@ -36,6 +38,7 @@ This specification covers progression recommendations only. Progression charts a
 - As a user, I want to know when I completed every set at or above the maximum target so that I can decide whether to increase the planned weight.
 - As a user, I want to enter and confirm the weight I choose without the app deciding the increment for me.
 - As a user, I want the recommendation to stay visible near the workout result without interrupting me with repeated popups.
+- As a user, I want to see pending recommendations on Home so that I can act on them while planning my week.
 - As a user, I want to keep the current weight or leave the decision for later without the routine changing automatically.
 - As a user, I want the recommendation to remain accurate after I edit a workout or a routine.
 
@@ -106,7 +109,7 @@ A new qualifying workout for the same normalized exercise name creates a new pen
 
 ### FR-04: Presentation in Workout Detail
 
-Workout Detail MUST present pending recommendations in one `Tu progresión` block placed after the celebratory summary and before `Ejercicios realizados`.
+Workout Detail is the primary, full-context presentation of pending recommendations. It MUST present them in one `Tu progresión` block placed after the celebratory summary and before `Ejercicios realizados`.
 
 A single pending recommendation MUST use one full recommendation card on a lavender surface. The card MUST show:
 
@@ -124,9 +127,9 @@ The application MUST NOT suggest, calculate, prefill or prescribe a specific wei
 
 When no pending recommendation exists, the block MUST NOT render at all. No empty card, placeholder, hint or protagonist section is allowed.
 
-Recommendation evaluation MUST NOT introduce a separate blocking loading state. The block MUST be omitted while recommendations load or refresh and when evaluation fails, and Workout Detail MUST remain usable.
+Recommendation evaluation MUST NOT introduce a separate blocking loading state. The block MUST be omitted during the initial load, when evaluation fails, and when no recommendation is pending. During a refresh after the screen regains focus, current recommendations MAY remain visible until the new result replaces them, and Workout Detail MUST remain usable.
 
-The feature MUST NOT add recommendation content to Record Workout, Home, Workout History, Routine Detail, Progress or Exercise Progress.
+The feature MUST NOT add recommendation content to Record Workout, Workout History, Routine Detail, Progress or Exercise Progress. Home is the only additional surface and is governed by FR-09.
 
 ### FR-05: Recommendation actions
 
@@ -162,6 +165,8 @@ The feature MUST work offline and persist across restarts.
 
 Workout Detail MUST evaluate recommendations when it loads and when it regains focus after an edit or secondary screen closes.
 
+Home MUST evaluate recommendations when it loads and when it regains focus after a workout edit, routine edit, scheduling change or recommendation action.
+
 If a workout is edited so that any set falls below the planned maximum, its recommendations MUST disappear.
 
 If the workout is edited back to qualify, recommendations MUST reappear unless a keep-weight decision exists or another pending condition fails.
@@ -181,6 +186,20 @@ The `Aumentar peso`, `Mantener peso` and `Decidir después` controls MUST have c
 The recommendation status MUST NOT rely on color alone.
 
 Workout completion may use celebratory imagery and copy. Recommendation actions MUST remain calm and advisory, MUST NOT use warning styling and MUST NOT prescribe an increment.
+
+### FR-09: Presentation on Home
+
+Home MUST present pending recommendations in the `Tu progresión` block defined by `specs/004-home/spec.md`.
+
+- The block MUST reflect all pending recommendations, independent of the selected week.
+- A single pending recommendation MUST use the full recommendation card.
+- Multiple pending recommendations MUST use one compact shared header and separate expandable rows.
+- The block MUST reuse the eligibility, actions, validation, persistence and error behavior defined in this specification. It MUST NOT introduce a second recommendation algorithm or a separate persisted recommendation state.
+- The block MUST be omitted during the initial load, when evaluation fails, and when no recommendation is pending. During a refresh after the screen regains focus, current recommendations MAY remain visible until the new result replaces them. No empty card, placeholder or hint is allowed.
+- A successful weight increase or keep-weight decision MUST remove the affected recommendation immediately.
+- Home MUST refresh recommendations when it regains focus.
+
+Workout Detail remains the primary presentation because it shows the recommendation next to the complete saved-workout context. Home provides an additional actionable surface for the current routine state.
 
 ## 6. Acceptance Criteria
 
@@ -326,22 +345,46 @@ Workout completion may use celebratory imagery and copy. Recommendation actions 
 
 **And** no recommendation hint or empty-state section is shown.
 
+### AC-14: Show pending recommendations on Home
+
+**Given** at least one recommendation is pending,
+
+**When** Home loads,
+
+**Then** the `Tu progresión` block MUST show the recommendation with the same eligibility, actions and persistence behavior as Workout Detail.
+
+**And** a single recommendation MUST use the full card, while multiple recommendations MUST use one compact header and separate expandable rows.
+
+**And** when no recommendation is pending, no empty block or placeholder MUST render on Home.
+
+### AC-15: Resolve a recommendation from Home
+
+**Given** a pending recommendation is visible on Home,
+
+**When** the user taps `Aumentar peso`, `Mantener peso` or `Decidir después`,
+
+**Then** the behavior, validation, persistence, immediate removal and Spanish error messages MUST be identical to the Workout Detail behavior defined in this specification.
+
+**And** Home MUST refresh recommendations when it regains focus after a workout edit, routine edit or recommendation action.
+
 ## 7. Dependencies and Assumptions
 
 - `specs/002-workout-records/spec.md` defines saved workouts, historical snapshots, actual sets, and editing.
 - `specs/001-routines/spec.md` defines routines, exercise configuration, and Routine Detail.
+- `specs/004-home/spec.md` defines the Home weekly dashboard and the Home recommendation block.
 - `docs/PRD.md` Section 3.7 defines the recommendation rule and advisory behavior.
 - `docs/architecture/database.md` Section 6 defines progression data as derived from saved workouts.
-- `docs/desing/screens.md` defines Workout Detail, Routine Detail, and future Progress screens.
+- `docs/desing/screens.md` defines Workout Detail, Home, Routine Detail, and future Progress screens.
 - `docs/desing/design-system.md` defines visual and accessibility conventions.
 - Workout Records guarantees that every saved workout contains all planned sets with positive repetitions.
 - Workout dates and saved timestamps are immutable after saving.
 - Weight unit selection remains deferred; planned and actual weights are stored and displayed in kilograms.
-- The Progress tab, Exercise Progress, Home recommendations, charts, and personal records remain future work.
+- The Progress tab, Exercise Progress, charts, and personal records remain future work.
 
 ## 8. Resolved Decisions
 
-- Recommendations are presented only in Workout Detail for this feature. A single recommendation uses one full card; multiple recommendations share a compact header and separate expandable rows.
+- Recommendations are presented in Workout Detail and Home. Workout Detail remains the primary, full-context presentation. A single recommendation uses one full card; multiple recommendations share a compact header and separate expandable rows.
+- Home uses the same recommendation rules and actions as Workout Detail. It does not define a second algorithm or persist recommendations.
 - Pending scope is the latest saved session per normalized exercise name.
 - Recommendations are hidden when the source routine is deleted or the current exercise cannot be matched uniquely.
 - `Aumentar peso` opens a manual-entry dialog and updates the matching current routine exercise through the existing routine update use case. No new persistence or recommendation record is introduced.

@@ -177,7 +177,7 @@ Constraint:
 UNIQUE (routine_id, date)
 ```
 
-The unique index enforces at most one saved workout per routine and date. A month or history read is supported by an index ordered by `date DESC, saved_at DESC`.
+The unique index enforces at most one saved workout per routine and date. A date-range or history read is supported by an index ordered by `date DESC, saved_at DESC`.
 
 Previous-performance results use saved workouts with a date strictly before the selected workout date. Candidates are ordered by `date DESC, saved_at DESC` with a stable identifier tie-breaker; when editing, the current workout is excluded. The application then selects the latest result whose exercise-name snapshot matches after trimming and case normalization.
 
@@ -350,10 +350,13 @@ Derived metrics:
 - **Weight progression:** recorded weight by session.
 - **Repetition progression:** repetitions by session, alongside the weight used.
 - **Training volume:** sum of `weight_kg × reps` across sets for the exercise in each session.
+- **Weekly workout count:** number of saved workouts whose `Workout.date` falls inside the selected Monday–Sunday week.
+- **Weekly total volume:** sum of `weight_kg × reps` across every set of every saved workout in the selected Monday–Sunday week.
+- **Personal improvement:** rounded percentage change between the selected week's total volume and the immediately previous week's total volume.
 - **Personal records:** maximum external weight and highest repetitions at a given external weight, with achievement dates.
 - **Progression recommendations:** comparison of actual repetitions against the maximum target captured for each planned set.
 
-Only saved workouts contribute to these calculations. Saved workouts contain all planned sets with valid repetitions.
+Only saved workouts contribute to these calculations. Saved workouts contain all planned sets with valid repetitions. Weekly aggregates and Home recommendations are derived on read; they are never persisted.
 
 For exercises without external load, repetition records may be established at `0 kg`. A maximum external-load record of `0 kg` must not be presented as a meaningful maximum-load achievement.
 
@@ -365,7 +368,17 @@ Training volume is calculated per set and then summed:
 Session volume = Σ (weight_kg × reps)
 ```
 
-For exercises without external load, external-load volume is unavailable as a meaningful measure and must not be displayed as zero in a way that implies no training occurred.
+Weekly total volume is the sum of every set volume across the saved workouts in the selected Monday–Sunday week.
+
+Personal improvement compares the selected week with the immediately previous week:
+
+```text
+Improvement % = (selectedWeekVolume - previousWeekVolume) / previousWeekVolume × 100
+```
+
+The result is rounded to the nearest whole percentage. When either week has no saved workouts or its total volume is zero, no comparison is available.
+
+For exercises without external load, external-load volume is unavailable as a meaningful measure and must not be displayed as zero in a way that implies no training occurred. A week with saved workouts but no external load shows that external-load volume is unavailable instead of `0 kg`.
 
 Progression recommendations evaluate the latest saved session per normalized exercise name. They require every planned set to reach the snapshot's maximum repetition target, the source routine to exist, exactly one current routine exercise with the same normalized name and the same planned weight, and no keep-weight decision. Duplicate or ambiguous matches never produce a recommendation.
 

@@ -188,6 +188,10 @@ Requirements:
   as expandable rows. Expanding reveals the recorded repetitions, the target and
   the available actions. Exercise result cards do not repeat recommendation
   content.
+- Pending recommendations are also presented on Home in a `Tu progresión` block
+  so the user can act on them while planning the week. Home reuses the same
+  eligibility rules and actions; Workout Detail remains the primary,
+  full-context presentation.
 - The user can choose `Aumentar peso`, enter the new planned weight manually in a dialog and confirm it. The application never calculates, pre-fills or prescribes the increment.
 - The user can choose `Mantener peso` to keep the current planned weight.
 - The user can choose `Decidir después` to leave the recommendation pending without changing anything.

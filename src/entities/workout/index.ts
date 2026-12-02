@@ -7,11 +7,15 @@
 export {
   formatExerciseCount,
   formatExerciseUsedWeight,
+  formatPersonalImprovement,
   formatRepCount,
   formatSetPerformance,
-  formatWorkoutActivityCount,
+  formatVolumeKg,
+  formatWeeklyVolume,
   formatWorkoutDate,
   formatWorkoutHistorySummary,
+  NO_COMPARISON_LABEL,
+  NO_EXTERNAL_LOAD_LABEL,
 } from './format';
 export {
   WorkoutExerciseView,

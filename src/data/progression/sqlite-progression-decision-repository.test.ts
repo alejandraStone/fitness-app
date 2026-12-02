@@ -104,6 +104,42 @@ describe('SqliteProgressionDecisionRepository', () => {
     ).resolves.toEqual([]);
   });
 
+  it('reads every decision across workouts in stable order', async () => {
+    const first = createWorkout('workout-first', [
+      'workout-first-exercise-1',
+      'workout-first-exercise-2',
+    ]);
+    const second = createWorkout('workout-second');
+    await workoutRepository.create(first);
+    await workoutRepository.create(second);
+    await repository.saveKeepWeightDecision(
+      'workout-second-exercise-1',
+      DECIDED_AT,
+    );
+    await repository.saveKeepWeightDecision(
+      'workout-first-exercise-2',
+      DECIDED_AT,
+    );
+    await repository.saveKeepWeightDecision(
+      'workout-first-exercise-1',
+      DECIDED_AT,
+    );
+
+    await expect(repository.findAllKeepWeightDecisionIds()).resolves.toEqual([
+      'workout-first-exercise-1',
+      'workout-first-exercise-2',
+      'workout-second-exercise-1',
+    ]);
+  });
+
+  it('returns no decisions when none were saved', async () => {
+    await workoutRepository.create(createWorkout('workout-1'));
+
+    await expect(repository.findAllKeepWeightDecisionIds()).resolves.toEqual(
+      [],
+    );
+  });
+
   it('does not duplicate or replace a repeated decision', async () => {
     const workout = createWorkout('workout-1');
     await workoutRepository.create(workout);

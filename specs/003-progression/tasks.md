@@ -152,7 +152,7 @@
 
 **Verify:** The card appears only between the summary and `Ejercicios`; no other screen changes; stale recommendations are not shown after routine or workout edits.
 
-**Status:** Completed (2026-11-12). Added the optional card slot and wired Workout Detail to reload on focus, clear stale state, persist decisions, handle failures and open Routine Detail.
+**Status:** Completed (2026-11-12). Added the optional card slot and wired Workout Detail to reload on focus, clear stale state, persist decisions, handle failures and open Routine Detail. Refresh behavior updated on 2026-11-27: the block remains visible during a same-surface refresh and is replaced when the new result arrives; see FR-04.
 
 ## Phase 5 — Documentation and verification
 
@@ -214,3 +214,33 @@
 **Status:** Completed (2026-11-16). Implemented the final celebratory composition, illustrations, typography, single-card/multi-row progression states, manual increase dialog and exercise cards. `npm test -- --runInBand` passes 53 suites / 339 tests; `npm run typecheck` and `npm run lint` pass. Web verification is complete. Native visual verification remains blocked under T014 because no emulator or connected device is available.
 
 **Design revision (2026-11-18):** Workout Detail now uses the screen-scoped beige, cream, lime, lavender and sky-blue palette documented in `docs/desing/design-system.md` §3. The composition and behavior are unchanged; the backdrop, hero, statistics strip, progression block, dialog, exercise cards and illustrations were recolored, and the global application palette remains untouched. `npm test -- --runInBand` passes 53 suites / 339 tests; `npm run typecheck` and `npm run lint` pass. Web visual verification was completed at 390×1400 with a temporary mock route covering the single-recommendation, multi-recommendation, expanded-recommendation, expanded-exercise and weight-dialog validation-error states; the route was removed afterwards and no data was persisted. Native visual verification remains blocked under T014 because no emulator or connected device is available.
+
+## Phase 7 — Home recommendations
+
+### T016 — Add aggregate Home recommendations
+
+- Add `findAllPendingRecommendations` to the progression domain.
+- Add `getHomeProgression` and `findAllKeepWeightDecisionIds`.
+- Expose `getHomeProgression` through the existing progression services.
+- Reuse `ProgressionSection` and `IncreaseWeightDialog` on Home.
+- Extract the shared progression action orchestration into a reusable hook and migrate Workout Detail without behavior changes.
+- Do not add a second recommendation algorithm or persisted recommendation state.
+
+**Depends on:** T015, `specs/004-home/plan.md` T009.
+
+**Verify:** Home shows exactly the same pending recommendations as Workout Detail; all three actions behave identically; the block is omitted when none are pending.
+
+**Status:** Pending.
+
+### T017 — Verify Home recommendation behavior
+
+- Verify single and multiple recommendation states on Home.
+- Verify `Aumentar peso`, `Mantener peso` and `Decidir después`, including restart persistence and immediate removal.
+- Verify recommendation refresh after workout and routine edits.
+- Verify that Home remains usable when evaluation fails and that no recommendation content appears on excluded screens.
+
+**Depends on:** T016.
+
+**Verify:** AC-14 and AC-15 in `specs/003-progression/spec.md` pass, and Workout Detail behavior is unchanged.
+
+**Status:** Pending.

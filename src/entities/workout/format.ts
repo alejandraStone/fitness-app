@@ -55,12 +55,45 @@ export function formatWorkoutHistorySummary(
   )}`;
 }
 
-/** Formats the monthly Home activity count as `N entrenamientos guardados en ...`. */
-export function formatWorkoutActivityCount(
-  count: number,
-  monthLabel: string,
-): string {
-  return `${count} ${
-    count === 1 ? 'entrenamiento guardado' : 'entrenamientos guardados'
-  } en ${monthLabel}`;
+/** Copy shown when no week-over-week comparison is possible. */
+export const NO_COMPARISON_LABEL = 'Sin comparación todavía';
+
+/** Copy shown when a week has workouts but no recorded external load. */
+export const NO_EXTERNAL_LOAD_LABEL = 'Sin carga externa';
+
+const VOLUME_FORMATTER = new Intl.NumberFormat('es-ES', {
+  maximumFractionDigits: 2,
+  useGrouping: true,
+});
+
+/** Formats a volume in kilograms with Spanish separators and no extra decimals. */
+export function formatVolumeKg(volumeKg: number): string {
+  return `${VOLUME_FORMATTER.format(volumeKg)} kg`;
 }
+
+/**
+ * Formats the selected week's total volume.
+ *
+ * A week with saved workouts but no external load must not show `0 kg` as if
+ * no training occurred. A week without saved workouts keeps `0 kg`.
+ */
+export function formatWeeklyVolume(
+  volumeKg: number,
+  workoutCount: number,
+): string {
+  if (workoutCount > 0 && volumeKg <= 0) {
+    return NO_EXTERNAL_LOAD_LABEL;
+  }
+
+  return formatVolumeKg(volumeKg);
+}
+
+/** Formats the signed personal improvement, or the no-comparison copy. */
+export function formatPersonalImprovement(percent: number | null): string {
+  if (percent === null) {
+    return NO_COMPARISON_LABEL;
+  }
+
+  return `${percent > 0 ? '+' : ''}${percent} %`;
+}
+

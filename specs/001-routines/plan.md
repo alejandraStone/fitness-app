@@ -38,9 +38,11 @@
 
 ### Phase 4 — Scheduling and Home Calendar
 
+> Superseded for Home by `specs/004-home/plan.md`: Home now uses a Monday–Sunday weekly calendar. The scheduling rules below remain current.
+
 - Implement recurring weekday assignment.
 - Implement individual-date assignments.
-- Implement monthly calendar navigation and date selection.
+- Implement monthly calendar navigation and date selection (superseded for Home by the weekly calendar in `specs/004-home/plan.md`).
 - Display the effective scheduled routines for the selected date without duplicates.
 - Support starting routine creation from Home without retaining or assigning the selected date; creation collects the name and optional recurring weekdays before the first exercise.
 - Ensure cancelling creation does not persist the routine.
@@ -69,5 +71,5 @@
 
 - Database schema and deletion policies must agree with `docs/architecture/database.md`.
 - Historical workout preservation must be supported by the data model, not only by UI behavior.
-- Calendar rendering may evolve, but scheduling rules stay independent of the calendar implementation. The current calendar uses Paper primitives and fixed six-week date grids.
+- Calendar rendering may evolve, but scheduling rules stay independent of the calendar implementation. The original implementation used Paper primitives and fixed six-week date grids; `specs/004-home/plan.md` replaces the Home grid with a Monday–Sunday weekly strip. `MonthlyCalendar` remains only as the routine-duplication date picker.
 - Do not start workout recording or progress functionality as part of this feature.

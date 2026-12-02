@@ -6,3 +6,4 @@ export * from './workout-repository';
 export * from './errors';
 export * from './validation';
 export * from './history';
+export * from './training-metrics';

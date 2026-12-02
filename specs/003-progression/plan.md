@@ -8,7 +8,8 @@
 - Reuse `normalizeExerciseName` and the existing workout recency ordering from the Workout Records domain. Export the recency helper instead of duplicating date, `savedAt` and identifier tie-breaking rules.
 - Keep one SQLite connection for the application lifetime. Add Progression services to the existing application-services composition and provider.
 - Present recommendations in Workout Detail through a presentation slot. The Workout Detail feature must not import the Progression feature directly; the route composes both features.
-- Do not add recommendations to Home, Workout History, Record Workout, Routine Detail, Progress or Exercise Progress.
+- Present the same pending recommendations on Home through the Home weekly dashboard composition. Home reuses the progression presentation and actions; it does not introduce a second recommendation algorithm.
+- Do not add recommendations to Workout History, Record Workout, Routine Detail, Progress or Exercise Progress.
 - Reuse existing React Native Paper components and design tokens. The approved redesign adds `react-native-svg` for bundled original illustrations and Nunito font files; no gradient, illustration or UI-testing dependency is added.
 - Write code, identifiers, comments and tests in English. Every user-facing message is written in Spanish.
 
@@ -45,9 +46,15 @@ Create `src/domain/progression/` with:
     - require exact numeric equality between the current `targetWeightKg` and the snapshot `plannedWeightKg`;
     - exclude workout exercise identifiers with a keep-weight decision;
     - return one recommendation per pending exercise.
+  - `findAllPendingRecommendations({ workouts, routinesById, keepWeightDecisionIds })`:
+    - reuse `selectLatestExerciseSessions` and the pending conditions above;
+    - evaluate pending recommendations across every saved workout for Home;
+    - order results by workout date descending, then exercise display order, then normalized exercise name;
+    - return an empty array when none are pending.
   - No recommendation is produced when the current routine has zero or multiple matching exercises. Do not guess which entry the recommendation refers to.
 - `progression-decision-repository.ts`
   - `findKeepWeightDecisionIds(workoutId): Promise<WorkoutExerciseId[]>`;
+  - `findAllKeepWeightDecisionIds(): Promise<WorkoutExerciseId[]>`;
   - `saveKeepWeightDecision(workoutExerciseId, decidedAt): Promise<void>`.
 - `index.ts`
   - Public exports for the progression domain.
@@ -66,6 +73,12 @@ Create `src/application/progression/` with:
   - Load the source routine through `RoutineRepository.findById`. A missing routine is not an error; it produces no recommendations.
   - Load keep-weight decision identifiers for the displayed workout.
   - Delegate all eligibility and latest-session rules to `findPendingRecommendations`.
+  - Return `{ ok: true, recommendations }` or `{ ok: false, errors }`.
+- `get-home-progression.ts`
+  - Load all saved workouts through `WorkoutRepository.findAll()`.
+  - Load all routines through `RoutineRepository.findAll()` and index them by identifier.
+  - Load all keep-weight decision identifiers through `findAllKeepWeightDecisionIds`.
+  - Delegate all eligibility, latest-session and ordering rules to `findAllPendingRecommendations`.
   - Return `{ ok: true, recommendations }` or `{ ok: false, errors }`.
 - `keep-current-weight.ts`
   - Persist the decision with the current ISO timestamp.
@@ -105,6 +118,7 @@ Add `findAll(): Promise<Workout[]>` to `WorkoutRepository` and `SqliteWorkoutRep
 Create `src/data/progression/sqlite-progression-decision-repository.ts`:
 
 - Read decision identifiers by joining `progression_keep_weight_decisions` with `workout_exercises` on `workout_id`.
+- Read every decision identifier in one query for the Home aggregate.
 - Save with `INSERT ... ON CONFLICT (workout_exercise_id) DO NOTHING`.
 - Keep all SQL inside the Data layer.
 
@@ -121,6 +135,7 @@ Update `migrations.test.ts` expected tables and version. Add persistence tests f
 - Add `src/composition/progression-services.ts` with `createProgressionServices(database)`.
 - Expose:
   - `getWorkoutProgression(workoutId)`;
+  - `getHomeProgression()`;
   - `keepCurrentWeight(workoutExerciseId)`.
 - Reuse the existing `SqliteWorkoutRepository`, `SqliteRoutineRepository` and the new decision repository over the same open database.
 - Extend `AppServices` in `src/composition/app-services.ts` with `progression`.
@@ -132,7 +147,8 @@ Update `migrations.test.ts` expected tables and version. Add persistence tests f
 Create `src/features/progression/` with:
 
 - `ProgressionSection.tsx`
-  - One `Tu progresión` block with the shared progress badge and heading, placed between the workout hero and the exercise list.
+  - One `Tu progresión` block with the shared progress badge and heading.
+  - Workout Detail places it between the workout hero and the exercise list. Home places it in the weekly dashboard defined by `specs/004-home/plan.md`.
   - A single recommendation uses the full prototype-style lavender card: sparkles, trophy, exercise-name tag, current planned weight, `¡Superaste tu meta!`, a lime `Objetivo cumplido` indicator with text and a short explanation with the recorded repetitions and target.
   - Multiple recommendations use one compact lavender header with the trophy, `¡Superaste tus metas!`, the number of exercises and one short explanation. Each recommendation is a white expandable row showing the exercise name, `Objetivo cumplido`, recorded repetitions, current weight and an expand control. Expanding reveals the three actions without repeating the long explanation.
   - `Aumentar peso` uses the shared `AppButton` primary variant; `Mantener peso` uses the `outline` variant; `Decidir después` is a text action.
@@ -141,6 +157,10 @@ Create `src/features/progression/` with:
   - No success snackbar or badge.
   - Keep touch targets at least 44 logical pixels.
   - Each card or row exposes its expanded state and a full accessibility label including name, current weight, repetitions, target and objective fulfilment.
+- `useProgressionActions.ts`
+  - Shared hook for loading recommendations, opening the increase dialog, saving a manual increase, keeping the current weight and tracking busy/error state.
+  - Accepts a recommendation loader so Workout Detail and Home reuse the same behavior.
+  - Preserves the exact Spanish error messages and duplicate-submission protection.
 - `IncreaseWeightDialog.tsx`
   - In-app Paper dialog with the current weight, an empty `Nuevo peso (kg)` field, `Cancelar` and `Guardar peso`.
   - The app never pre-fills or suggests an increment.
@@ -175,7 +195,7 @@ Modify `src/app/workouts/[id]/index.tsx`:
 
 - Hide the native header for this route, render the in-screen header inside a safe-area container and keep the back action behavior unchanged.
 - Load Workout Detail and Progression on every focus.
-- Omit the progression block while it is refreshing so a routine or workout edit cannot leave stale data visible. Clear the previous decision error when recommendations refresh.
+- Keep the progression block visible while it refreshes after a focus change, replacing its content when the new result arrives so a routine or workout edit updates without collapsing the layout. Omit it during the initial load, on failure and when no recommendation is pending. Clear the previous decision error when recommendations refresh.
 - A progression load failure must leave Workout Detail usable and omit the block. Do not show a separate loading or error state for evaluation.
 - `Aumentar peso` closes over the recommendation, opens the dialog and on confirmation loads a fresh routine through `useRoutineServices`, then calls the existing `saveRoutineExercise` with every current field and the user-entered `targetWeightKg`.
 - Remove the recommendation immediately after a successful update. Never modify the workout snapshot.
@@ -220,7 +240,15 @@ Modify `src/app/workouts/[id]/index.tsx`:
 - Cover the no-recommendation state, single recommendation, multiple recommendations, busy state and persistence errors.
 - Verify that exercise cards do not duplicate recommendation actions and that no other screen changes.
 
-### Phase 5 — Documentation and verification
+### Phase 5 — Home presentation
+
+- Add `getHomeProgression` and the all-decisions read.
+- Reuse `ProgressionSection` and `IncreaseWeightDialog` in the Home weekly dashboard.
+- Extract the shared progression action orchestration into `useProgressionActions` and migrate Workout Detail without behavior changes.
+- Render the block only when at least one recommendation is pending, using the same actions, persistence and error messages.
+- Verify that Home does not introduce a second recommendation algorithm.
+
+### Phase 6 — Documentation and verification
 
 - Update `docs/architecture/database.md` with the decision table, relationship and deletion policy, and clarify that recommendations remain derived.
 - Update `docs/desing/screens.md` with the final Workout Detail composition and progression interactions.
@@ -247,6 +275,7 @@ Modify `src/app/workouts/[id]/index.tsx`:
   - eligible recommendation results;
   - empty results for every resolution condition;
   - missing workout and read failure;
+  - Home aggregate results across workouts and missing routines;
   - decision persistence and exact failure message.
 - Persistence:
   - migration v4 schema and version;
@@ -267,6 +296,8 @@ Modify `src/app/workouts/[id]/index.tsx`:
   - confirm no pending recommendation renders no progression block or empty hint;
   - confirm a newer session hides the older workout’s recommendation;
   - confirm multiple recommendations share one header and render separate expandable rows;
+  - confirm Home shows the same pending recommendations, uses the same actions and hides the block when none are pending;
+  - confirm resolving a recommendation on Home removes it immediately and that Workout Detail remains consistent;
   - confirm exercise cards show planned sets/reps, used weight and per-set results, and do not repeat recommendation actions;
   - confirm incomplete exercise data shows the recorded set count, `Sin peso registrado` where applicable and no recommendation;
   - tap `Mantener peso`, confirm the recommendation disappears immediately, restart and confirm it remains hidden;
@@ -290,8 +321,9 @@ Modify `src/app/workouts/[id]/index.tsx`:
 ## 5. Completion Criteria
 
 - All acceptance criteria in `specs/003-progression/spec.md` pass.
-- The `Tu progresión` block appears only in Workout Detail, only for pending recommendations, and is omitted entirely when none exist.
+- The `Tu progresión` block appears in Workout Detail and Home, only for pending recommendations, and is omitted entirely when none exist.
 - One pending recommendation renders the full card; multiple pending recommendations share one header and render separate expandable rows.
+- Workout Detail remains the primary, full-context presentation. Home reuses the same rules, actions, persistence and error messages.
 - Only the latest session per normalized exercise name can produce a recommendation.
 - Eligibility uses the saved workout snapshot and actual repetitions only.
 - The current routine must exist, match exactly one exercise by normalized name and preserve the snapshot planned weight with exact numeric equality.
@@ -300,7 +332,7 @@ Modify `src/app/workouts/[id]/index.tsx`:
 - `Aumentar peso` updates only the matching routine exercise after manual entry and confirmation, and leaves the historical workout unchanged.
 - `Decidir después` collapses the card or row and persists nothing.
 - Decision and increase failures keep their context visible and show the exact Spanish messages.
-- No automatic weight changes, specific increments, success snackbars or badges are introduced. No recommendation content appears on Home or Progress.
+- No automatic weight changes, specific increments, success snackbars or badges are introduced. No recommendation content appears on Workout History, Record Workout, Routine Detail, Progress or Exercise Progress.
 - No UI component accesses SQLite or repositories directly.
 - No backend, authentication, cloud storage or synchronization is introduced. `react-native-svg` and the bundled Nunito fonts are the only approved presentation dependencies.
 - `npm run typecheck`, `npm run lint`, `npm test -- --runInBand` and `npx expo export --platform web` pass without new errors.
@@ -312,7 +344,9 @@ Modify `src/app/workouts/[id]/index.tsx`:
 - `findAll` performs per-workout exercise and set reads. Keep it simple for V1; do not introduce a second read model or cache without measured need.
 - Weight equality must use exact comparison of stored numeric values, never formatted text. Editing and restoring the same value must restore eligibility.
 - Duplicate exercise names inside a routine or workout must hide the recommendation rather than choosing an arbitrary entry.
-- The progression block must be hidden while recommendations refresh to avoid showing stale data after a routine edit.
+- The progression block must be replaced when recommendations refresh so a routine or workout edit cannot leave stale data visible. It may remain visible during the refresh, but the final result must be authoritative.
+- The Home aggregate loads all saved workouts and routines. This is acceptable for personal local data volume; keep the rule in the domain and do not add a second implementation.
+- Home must reuse the same action orchestration as Workout Detail. Extract the shared hook rather than duplicating validation, persistence or error messages.
 - A routine can be deleted after the block loads. The user cannot open it from the block; a stale increase attempt must fail safely with a Spanish message and must not modify data.
 - The manual increase reuses `saveRoutineExercise`, so validation, ordering, notes and schedule preservation stay owned by the routine application layer.
 - The dialog must never prefill a weight and must reject values that do not increase the current planned weight.

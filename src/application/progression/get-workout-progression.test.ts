@@ -122,6 +122,12 @@ function createWorkoutRepository(
     async findSummariesByDateRange(): Promise<WorkoutSummary[]> {
       throw new Error('Not used in this test.');
     },
+    async findTrainingMetricsByDateRange(): Promise<{
+      workoutCount: number;
+      totalVolumeKg: number;
+    }> {
+      throw new Error('Not used in this test.');
+    },
     async findPreviousPerformanceCandidates(): Promise<Workout[]> {
       throw new Error('Not used in this test.');
     },
@@ -187,6 +193,9 @@ function createDecisionRepository(
         throw error;
       }
       return decisionIds;
+    },
+    async findAllKeepWeightDecisionIds(): Promise<WorkoutExerciseId[]> {
+      throw new Error('Not used in this test.');
     },
     async saveKeepWeightDecision(): Promise<void> {
       throw new Error('Not used in this test.');

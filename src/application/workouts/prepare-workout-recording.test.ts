@@ -249,6 +249,12 @@ function createWorkoutRepository(
     async findSummariesByDateRange(): Promise<WorkoutSummary[]> {
       throw new Error('Not used in this test.');
     },
+    async findTrainingMetricsByDateRange(): Promise<{
+      workoutCount: number;
+      totalVolumeKg: number;
+    }> {
+      throw new Error('Not used in this test.');
+    },
     async findPreviousPerformanceCandidates(
       selectedDate: DateOnly,
       options?: PreviousPerformanceCandidateOptions,

@@ -2,7 +2,11 @@ import {
   Button,
   type ButtonProps,
 } from 'react-native-paper';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type {
+  GestureResponderEvent,
+  StyleProp,
+  ViewStyle,
+} from 'react-native';
 
 import { colors, fonts, radii, workoutSummaryColors } from './theme';
 
@@ -18,7 +22,7 @@ export type AppButtonVariant =
 
 export interface AppButtonProps {
   label: string;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   variant?: AppButtonVariant;
   disabled?: boolean;
   loading?: boolean;

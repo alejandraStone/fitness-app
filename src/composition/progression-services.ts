@@ -1,6 +1,10 @@
 import { randomUUID } from 'expo-crypto';
 
 import {
+  getHomeProgression as getHomeProgressionUseCase,
+  type GetHomeProgressionResult,
+} from '../application/progression/get-home-progression';
+import {
   getWorkoutProgression as getWorkoutProgressionUseCase,
   type GetWorkoutProgressionResult,
 } from '../application/progression/get-workout-progression';
@@ -28,6 +32,7 @@ export interface ProgressionServices {
   getWorkoutProgression: (
     workoutId: WorkoutId,
   ) => Promise<GetWorkoutProgressionResult>;
+  getHomeProgression: () => Promise<GetHomeProgressionResult>;
   keepCurrentWeight: (
     workoutExerciseId: WorkoutExerciseId,
   ) => Promise<KeepCurrentWeightResult>;
@@ -54,6 +59,12 @@ export function createProgressionServices(
   return {
     getWorkoutProgression: (workoutId) =>
       getWorkoutProgressionUseCase(workoutId, {
+        workoutRepository,
+        routineRepository,
+        progressionDecisionRepository,
+      }),
+    getHomeProgression: () =>
+      getHomeProgressionUseCase({
         workoutRepository,
         routineRepository,
         progressionDecisionRepository,

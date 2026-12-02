@@ -14,32 +14,88 @@ These rules apply to every screen and are not repeated below.
 3. A routine scheduled for a date through both a recurring weekday and a one-time assignment appears once. Different routines may share a date.
 4. History is shown from saved workouts and their snapshots, never reconstructed from the current routine configuration.
 5. Editing a routine, renaming or removing an exercise entry, or permanently deleting a routine never modifies saved workouts.
-6. Recorded weight never updates a routine's planned weight automatically. The app may recommend considering an increase; the user enters and confirms the new planned weight manually in Workout Detail.
+6. Recorded weight never updates a routine's planned weight automatically. The app may recommend considering an increase; the user enters and confirms the new planned weight manually in Workout Detail or Home.
 7. A saved workout cannot be deleted in V1. Editing one updates every derived metric, personal record and progression suggestion that depends on it.
 
 ---
 
 ## 1. Home
 
-Overview of the selected date and access to training activity.
+Weekly training dashboard. It gives an overview of the selected week and day, the routines planned for that day, actionable progression recommendations and the week's training metrics.
 
-Contains:
-- a single short greeting to the user: `Hola` until Profile is implemented, then `Hola, <name>`;
-- monthly calendar with date selection immediately below the greeting;
-- selected-date section titled `Rutinas de hoy` when the selected date is today and `Rutinas del día` otherwise;
-- routines scheduled for the selected date (the selected date determines which routines are shown);
-- when the date has no routines: primary action `Usar una rutina` and secondary action `Crear rutina`;
-- when the date already has routines: compact `Añadir` action in the section header;
-- compact `Actividad` summary with the number of saved workouts in the visible month and access to Workout History through `Ver historial`;
-- no progression suggestions; recommendations currently appear only in Workout Detail, and their future Home presentation remains a product decision.
+Contains, in this order:
+1. A single short greeting: `Hola` until Profile is implemented, then `Hola, <name>`.
+2. A Monday–Sunday weekly calendar with a week-range label, previous/next week actions and day selection.
+3. The selected-date routines section, titled `Rutinas de hoy` when the selected date is today and `Rutinas del día` otherwise.
+4. A `Tu progresión` block when at least one recommendation is pending.
+5. A `Tu semana` metrics section with `Ver historial` in its header.
 
-The greeting must not occupy most of the first viewport; the calendar follows it directly. It contains no marketing tagline, long subtitle or `Rutinas` shortcut; the bottom tab owns navigation to Routines. Until the Profile feature exists, the application must not fake or hardcode a user name.
+The greeting must not occupy most of the first viewport; the weekly calendar follows it directly. It contains no marketing tagline, long subtitle, avatar, notification bell or `Rutinas` shortcut; the bottom tab owns navigation to Routines. Until the Profile feature exists, the application must not fake or hardcode a user name or avatar.
 
-The `Actividad` section is calculated from saved workouts only. It shows the visible month's saved-workout count, a Spanish empty message when the month has none, and keeps `Ver historial` available in both states. Scheduled routines, planned sessions, planned targets and calendar days never count as completed training. Home does not render progression suggestions, fake data or empty progression placeholders.
+### Weekly calendar
 
-The calendar distinguishes scheduled routines from saved workouts with different marker shapes. A date can show both states. Saved workouts keep their marker even when their source routine is no longer scheduled or has been deleted. Calendar accessibility labels include both the routine count and the saved-workout count.
+- Seven day cells in Monday-to-Sunday order, each with a short weekday label and day number. Home does not render the former six-week monthly grid.
+- The week-range header identifies the displayed week. `Semana anterior` and `Semana siguiente` move exactly seven days and keep the selected date on the same weekday.
+- Selecting a day changes only the selected date; it never changes scheduling assignments.
+- The selected day uses a lime surface with dark brown content. Today keeps a subtle outline when it is not selected.
+- Dates with scheduled routines show a dark brown dot. Dates with saved workouts show a sky-blue bar. A date with both shows both markers, so the distinction does not rely on color alone. The selected day renders both markers in the on-action color.
+- A legend below the strip labels the dot as `Rutina programada` and the bar as `Entrenamiento guardado`.
+- Calendar accessibility labels include the full date, the scheduled-routine count, the saved-workout count and the selected state.
+- Saved workouts keep their marker even when their source routine is no longer scheduled or has been deleted.
+- A scheduling failure shows `Calendario no disponible` and an inline retry in the selected-day section; it does not block weekly metrics or recommendations.
 
-Creating a routine from Home opens S5 with its name and optional planning. The selected date is not retained or assigned as a one-time assignment; the routine appears on its chosen recurring weekdays or remains unscheduled until assigned. Using an existing routine takes priority over creating one; `Crear rutina` remains available in the empty state and in the assignment sheet (S2).
+### Selected-day routines
+
+Each scheduled routine card shows the routine name, its exercise count and one workout state:
+- `Pendiente` when no saved workout exists for that routine and date.
+- `Registrado` when a saved workout exists for that routine and date.
+
+`Registrado` comes from a saved workout only. A scheduled routine is never presented as completed, and Home never shows per-exercise completion counts, progress bars or invented labels such as `3/4 completados`.
+
+Each card shows one workout action:
+- `Registrar mi entrenamiento` for a today or past date without a saved workout for that routine and date. It opens Record Workout for the selected date.
+- `Ver entrenamiento` when a saved workout exists for that routine and date. It opens the saved Workout Detail instead of starting another recording.
+- No workout action for a future date.
+
+Tapping the card itself opens Routine Detail; tapping the workout action does not also open Routine Detail.
+
+- No scheduling-source chips or `Planificada` labels; scheduling details live in Routine Detail.
+- A one-time assignment can be removed from the card's overflow menu (`Quitar de este día`). The action always requires confirmation. If the routine also repeats on that weekday, the confirmation explains that the weekly recurrence remains. After removal, the card updates immediately.
+- Recording is never started from Routine Detail or the Routines list.
+- When the date has no routines: primary action `Usar una rutina` and secondary action `Crear rutina`.
+- When the date already has routines: compact `Añadir` action in the section header.
+
+### Pending recommendations
+
+When at least one recommendation is pending, Home shows one `Tu progresión` block between the selected-day routines and the weekly metrics.
+
+- The block reflects all pending recommendations, independent of the selected week. A recommendation is a current-state action about the current routine configuration, not a historical week metric.
+- A single recommendation uses the full recommendation card on a lavender surface. Multiple recommendations share one compact lavender header and render separate expandable rows.
+- The content, actions, validation, persistence and error messages are exactly those defined for Workout Detail in this document and in `specs/003-progression/spec.md`.
+- A successful `Aumentar peso` or `Mantener peso` removes the affected recommendation immediately. `Decidir después` collapses the card or row and persists nothing.
+- When no recommendation is pending, the block is omitted entirely. No empty card, placeholder or hint is rendered.
+- The block is hidden during the initial load and when evaluation fails. During a refresh after Home regains focus, the current block may remain visible until the new result replaces it. Home remains usable.
+- Workout Detail remains the primary recommendation presentation because it shows the recommendation next to the complete saved-workout context.
+
+### Weekly metrics
+
+The `Tu semana` section uses a 2+1 hierarchy and shows metrics for the selected Monday–Sunday week:
+
+1. `Entrenamientos`: the number of saved workouts in the week.
+2. `Volumen total`: the sum of `weightKg × reps` across every recorded set in the week, displayed in kilograms with Spanish thousands separators.
+3. `Mejora personal`: the rounded percentage change in total volume compared with the immediately previous week.
+
+Rules:
+- Only saved workouts count. Scheduled routines, planned sessions, planned targets and calendar days never count as completed training.
+- Workouts whose source routine was edited or deleted still count.
+- When either the selected week or the previous week has no saved workouts or its total volume is zero, `Mejora personal` shows `Sin comparación todavía`.
+- When the week has saved workouts but no recorded external load, `Volumen total` shows `Sin carga externa` instead of `0 kg`.
+- A positive improvement uses the lime positive treatment. Zero and negative values use a neutral brown treatment; negative values never use red.
+- When the week has no saved workouts, the section remains visible with zero values, `Sin comparación todavía` and a short Spanish empty message.
+- `Ver historial` opens Workout History and remains available in both the empty and populated states.
+- Changing weeks shows a loading state for the new week and never presents the previous week's values under the new week label.
+- A metrics failure shows an inline Spanish error with retry in the `Tu semana` section and keeps `Ver historial` available; it does not block scheduling or recommendations.
+- Metrics are derived from saved workouts and are never persisted as weekly aggregates.
 
 ### Assigning an existing routine (sheet S2)
 
@@ -55,17 +111,7 @@ Rules:
 - If the routine is already planned for the selected date, the user can still open it to add other weekdays, but it must not appear twice on that date.
 - The sheet handles one routine at a time and returns the user to the day's routines after a successful save.
 
-### Routine cards
-
-Each card shows the routine name, its exercise count and one workout action:
-- `Registrar mi entrenamiento` for a today or past date without a saved workout for that routine and date. It opens Record Workout for the selected date.
-- `Ver entrenamiento` when a saved workout exists for that routine and date. It opens the saved Workout Detail instead of starting another recording.
-- No workout action for a future date.
-
-Tapping the card itself opens Routine Detail.
-- No scheduling-source chips or `Planificada` labels; scheduling details live in Routine Detail.
-- A one-time assignment can be removed from the card's overflow menu (`Quitar de este día`). The action always requires confirmation. If the routine also repeats on that weekday, the confirmation explains that the weekly recurrence remains. After removal, the card updates immediately.
-- Recording is never started from Routine Detail or the Routines list.
+Creating a routine from Home opens S5 with its name and optional planning. The selected date is not retained or assigned as a one-time assignment; the routine appears on its chosen recurring weekdays or remains unscheduled until assigned. Using an existing routine takes priority over creating one; `Crear rutina` remains available in the empty state and in the assignment sheet (S2).
 
 ## 2. Routines
 
@@ -137,7 +183,7 @@ Records actual performance for an existing routine on a selected date.
 
 A saved workout's historical record. It is the destination right after a successful save and is also reachable from Workout History and from `Ver entrenamiento` on Home.
 
-The screen uses a celebratory full-screen composition over a beige illustrated backdrop with geometric lime and sky-blue rings, speed arcs and brown botanical line art. Organic lavender stains are not used. The native navigation header is hidden and replaced by an in-screen header with a cream back circle, a centered `Resumen` title, safe-area support and an optional lime pencil action for editing the record. The screen uses the screen-scoped palette in `docs/desing/design-system.md` §3.
+The screen uses a celebratory full-screen composition over a beige illustrated backdrop with geometric lime and sky-blue rings, speed arcs and brown botanical line art. Organic lavender stains are not used. The native navigation header is hidden and replaced by an in-screen header with a cream back circle, a centered `Resumen` title, safe-area support and an optional lime pencil action for editing the record. The screen uses the warm palette in `docs/desing/design-system.md` §3.
 
 Contains:
 - a celebratory cream hero panel with an original lime, lavender and sky-blue dumbbell illustration, the heading `¡Entrenamiento completado!` with `completado!` on a lime marker highlight, and one short supportive subtitle;
@@ -166,9 +212,9 @@ When pending recommendations exist, one `Tu progresión` block appears between t
 - `Mantener peso` stores the keep-weight decision for that saved exercise, removes the recommendation immediately and survives restarts.
 - `Decidir después` collapses the single card or the affected row and leaves the recommendation pending. It persists nothing and changes neither the routine nor the workout.
 - When no recommendation is pending, the block is omitted entirely. No empty card, placeholder, hint or protagonist section is rendered.
-- The block is hidden while recommendations load or refresh, and when evaluation fails. It also stays hidden when the source routine was deleted, the current planned weight differs from the snapshot, the routine has no unique matching exercise, a newer session exists or a keep-weight decision was already made.
+- The block is hidden during the initial load and when evaluation fails. During a refresh after Workout Detail regains focus, the current block may remain visible until the new result replaces it. It also stays hidden when the source routine was deleted, the current planned weight differs from the snapshot, the routine has no unique matching exercise, a newer session exists or a keep-weight decision was already made.
 - A keep-weight failure keeps the recommendation visible, shows the inline message `No se pudo guardar tu decisión. Inténtalo de nuevo.` and allows retry. An increase failure keeps the dialog open with `No se pudo actualizar el peso. Inténtalo de nuevo.` No success snackbar, modal confirmation or badge is used.
-- Recommendations are not shown on Home, Workout History, Record Workout or Routine Detail.
+- Recommendations are not shown on Workout History, Record Workout, Routine Detail or Progress. Home shows the same pending recommendations in its weekly dashboard block, with Workout Detail remaining the primary presentation.
 
 ### Editing a saved workout
 
@@ -181,7 +227,7 @@ When pending recommendations exist, one `Tu progresión` block appears between t
 
 ## 6. Workout History
 
-Saved workouts in chronological order. It is a secondary stack screen, not a bottom-tab destination. Its entry point is the `Actividad` section on Home through `Ver historial`.
+Saved workouts in chronological order. It is a secondary stack screen, not a bottom-tab destination. Its entry point is the `Tu semana` section on Home through `Ver historial`.
 
 Items are ordered from most recent to oldest and grouped by month. Each item shows:
 - workout date;
@@ -194,7 +240,7 @@ Selecting an item opens Workout Detail, where the user can review and edit it. O
 
 Main screen for reviewing training progression over time.
 
-Metrics, charts, summaries and layout are pending product decisions (see Pending Decisions). The presentation of progression recommendations on Progress is also pending; Workout Detail is currently the only screen that shows them. It uses saved workouts as its only source of performance; scheduled routines and planned targets are never counted as performance. Detailed requirements must be defined before full implementation, but this does not block unrelated features.
+Metrics, charts, summaries and layout are pending product decisions (see Pending Decisions). The presentation of progression recommendations on Progress is also pending; Workout Detail and Home currently show them. It uses saved workouts as its only source of performance; scheduled routines and planned targets are never counted as performance. Detailed requirements must be defined before full implementation, but this does not block unrelated features.
 
 ## 8. Exercise Progress
 
@@ -230,14 +276,15 @@ Persistent bottom navigation with four destinations: Inicio, Rutinas, Progreso a
 Until Progress and Profile are implemented, their tabs show a consistent temporary `Disponible próximamente` state. This placeholder must be replaced by the real screen when each feature is delivered.
 
 **Inicio**
-- See a short greeting above the calendar.
-- Select a date.
+- See a short greeting above the weekly calendar.
+- Select a day and navigate between weeks.
 - Create a routine.
 - Assign a routine to a date (S2).
 - Open a scheduled routine's details.
 - Record a workout.
 - View the saved workout detail.
-- Open recent training activity and Workout History through `Ver historial`.
+- Review pending progression recommendations.
+- Review weekly metrics and open Workout History through `Ver historial`.
 
 **Rutinas**
 - Create a routine.
@@ -248,7 +295,7 @@ Until Progress and Profile are implemented, their tabs show a consistent tempora
 - Delete a routine with confirmation.
 
 **Workout History**
-- Secondary stack screen opened from Home `Actividad`.
+- Secondary stack screen opened from Home `Tu semana`.
 - Open a saved workout.
 - Review or edit it.
 
@@ -337,12 +384,16 @@ Reference documents:
 These are open and must not be treated as finalized requirements. They must not block features whose requirements are already defined.
 
 - Define the metrics, charts, summaries and detailed behavior of Progress.
-- Finalize the presentation of progression suggestions across relevant screens.
+- Finalize the presentation of progression suggestions on the Progress tab and Exercise Progress. Home and Workout Detail are defined.
 
 Resolved decisions:
 
 - Navigation uses four persistent bottom tabs: Inicio, Rutinas, Progreso and Perfil; secondary screens live in the stack above them.
-- Workout History opens from the Home `Actividad` section through `Ver historial`; it is not a bottom-tab destination.
+- Workout History opens from the Home `Tu semana` section through `Ver historial`; it is not a bottom-tab destination.
+- Home is a weekly Monday–Sunday dashboard with previous/next week navigation, day selection, pending recommendations and weekly metrics. `specs/004-home/spec.md` defines its composition.
+- Home routine cards show `Pendiente` or `Registrado` and never invent per-exercise completion counts such as `3/4 completados`.
+- Home shows the same pending recommendations as Workout Detail. Workout Detail remains the primary presentation; Home provides an additional actionable surface.
+- Weekly metrics show workout count, total volume and week-over-week volume variation. `Ver historial` lives in the `Tu semana` header.
 - S1–S5 are the only sheets. S1 is shared with routine creation through the approved embedded-draft exception; S5 is the approved full-height routine creation sheet.
 - S5 has no navigation-header back button and places `Cancelar`/`Continuar` on either side of its title. It collects only the routine name and optional planning. `Continuar` opens the first S1; saving that exercise creates the routine and opens Routine Detail. S5 never displays an exercise list, and `Cancelar` in S1 returns to the S5 draft.
 - Embedded S1 is the only manually draggable sheet because it must preserve the S5 name and planning draft; it covers S5 below the top safe area and dismisses from its handle.

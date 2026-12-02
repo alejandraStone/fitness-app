@@ -3,11 +3,15 @@ import { describe, expect, it } from '@jest/globals';
 import type { WorkoutSet } from '../../domain/workouts';
 import {
   formatExerciseUsedWeight,
+  formatPersonalImprovement,
   formatRepCount,
   formatSetPerformance,
-  formatWorkoutActivityCount,
+  formatVolumeKg,
+  formatWeeklyVolume,
   formatWorkoutDate,
   formatWorkoutHistorySummary,
+  NO_COMPARISON_LABEL,
+  NO_EXTERNAL_LOAD_LABEL,
 } from './format';
 
 describe('workout presentation formatting', () => {
@@ -51,12 +55,24 @@ describe('workout presentation formatting', () => {
     expect(formatExerciseUsedWeight([])).toBe('Sin peso registrado');
   });
 
-  it('formats the monthly activity count with singular and plural labels', () => {
-    expect(formatWorkoutActivityCount(1, 'noviembre de 2026')).toBe(
-      '1 entrenamiento guardado en noviembre de 2026',
-    );
-    expect(formatWorkoutActivityCount(4, 'noviembre de 2026')).toBe(
-      '4 entrenamientos guardados en noviembre de 2026',
-    );
+  it('formats volume with Spanish separators and no unnecessary decimals', () => {
+    expect(formatVolumeKg(0)).toBe('0 kg');
+    expect(formatVolumeKg(72.5)).toBe('72,5 kg');
+    expect(formatVolumeKg(1234)).toBe('1.234 kg');
+  });
+
+  it('distinguishes a week without external load from a week without workouts', () => {
+    expect(formatWeeklyVolume(0, 1)).toBe(NO_EXTERNAL_LOAD_LABEL);
+    expect(formatWeeklyVolume(0, 0)).toBe('0 kg');
+    expect(formatWeeklyVolume(1234, 2)).toBe('1.234 kg');
+  });
+
+  it('formats signed improvement and the no-comparison copy', () => {
+    expect(formatPersonalImprovement(12)).toBe('+12 %');
+    expect(formatPersonalImprovement(-8)).toBe('-8 %');
+    expect(formatPersonalImprovement(0)).toBe('0 %');
+    expect(formatPersonalImprovement(null)).toBe(NO_COMPARISON_LABEL);
+    expect(NO_COMPARISON_LABEL).toBe('Sin comparación todavía');
+    expect(NO_EXTERNAL_LOAD_LABEL).toBe('Sin carga externa');
   });
 });

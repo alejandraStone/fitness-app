@@ -2,6 +2,7 @@ import type { DateOnly, RoutineId } from '../../domain/routines';
 import {
   DuplicateWorkoutError,
   type PreviousPerformanceCandidateOptions,
+  type TrainingMetrics,
   type Workout,
   type WorkoutExercise,
   type WorkoutId,
@@ -169,6 +170,30 @@ export class SqliteWorkoutRepository implements WorkoutRepository {
       startDate,
       endDateExclusive,
     ]);
+  }
+
+  async findTrainingMetricsByDateRange(
+    startDate: DateOnly,
+    endDateExclusive: DateOnly,
+  ): Promise<TrainingMetrics> {
+    const row = await this.database.getFirstAsync<{
+      workout_count: number;
+      total_volume_kg: number | null;
+    }>(
+      `SELECT
+         COUNT(DISTINCT w.id) AS workout_count,
+         COALESCE(SUM(s.weight_kg * s.reps), 0) AS total_volume_kg
+       FROM workouts w
+       LEFT JOIN workout_exercises e ON e.workout_id = w.id
+       LEFT JOIN sets s ON s.workout_exercise_id = e.id
+       WHERE w.date >= ? AND w.date < ?`,
+      [startDate, endDateExclusive],
+    );
+
+    return {
+      workoutCount: Number(row?.workout_count ?? 0),
+      totalVolumeKg: Number(row?.total_volume_kg ?? 0),
+    };
   }
 
   async findPreviousPerformanceCandidates(

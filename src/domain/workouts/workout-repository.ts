@@ -8,7 +8,12 @@
  */
 
 import type { DateOnly, RoutineId } from '../routines';
-import type { Workout, WorkoutId, WorkoutSummary } from './models';
+import type {
+  TrainingMetrics,
+  Workout,
+  WorkoutId,
+  WorkoutSummary,
+} from './models';
 
 /** Optional filters for previous-performance candidate reads. */
 export interface PreviousPerformanceCandidateOptions {
@@ -61,6 +66,20 @@ export interface WorkoutRepository {
     startDate: DateOnly,
     endDateExclusive: DateOnly,
   ): Promise<WorkoutSummary[]>;
+
+  /**
+   * Returns derived training totals for the half-open range
+   * `[startDate, endDateExclusive)`.
+   *
+   * The count includes each saved workout once. Volume sums
+   * `weightKg × reps` across every recorded set, includes workouts whose source
+   * routine no longer exists and ignores scheduled routines and planned
+   * targets. An empty range returns zero values.
+   */
+  findTrainingMetricsByDateRange(
+    startDate: DateOnly,
+    endDateExclusive: DateOnly,
+  ): Promise<TrainingMetrics>;
 
   /**
    * Returns complete saved workouts strictly before `selectedDate`, ordered

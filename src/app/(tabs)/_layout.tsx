@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { StyleSheet } from 'react-native';
-import { Button, Icon } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radii, spacing } from '../../shared/ui/theme';
+import { colors, fonts, radii, spacing } from '../../shared/ui/theme';
 
 /**
  * Persistent app shell.
@@ -20,20 +20,27 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.surface },
+        headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
         headerTitleStyle: styles.headerTitle,
         sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarItemStyle: styles.tabItem,
-        tabBarLabelStyle: styles.tabLabel,
+        tabBarLabel: ({ children, color, focused }) => (
+          <View style={styles.tabLabelWrap}>
+            <Text style={[styles.tabLabel, { color }]}>{children}</Text>
+            <View
+              style={[styles.tabIndicator, !focused && styles.tabIndicatorIdle]}
+            />
+          </View>
+        ),
         tabBarStyle: [
           styles.tabBar,
           {
-            height: 56 + insets.bottom,
+            height: 64 + insets.bottom,
             paddingBottom: insets.bottom,
-            paddingTop: 2,
+            paddingTop: 8,
           },
         ],
       }}
@@ -115,20 +122,44 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   headerTitle: {
     color: colors.text,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
+    fontWeight: 'normal',
   },
   tabBar: {
     backgroundColor: colors.surface,
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
+    borderTopWidth: 0,
+    borderRadius: radii.xl,
+    elevation: 4,
+    marginBottom: spacing.sm,
+    marginHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
   },
   tabItem: {
-    paddingVertical: 2,
+    paddingVertical: 0,
+  },
+  tabLabelWrap: {
+    alignItems: 'center',
+    gap: 2,
+    justifyContent: 'center',
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    lineHeight: 13,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    fontWeight: 'normal',
+    lineHeight: 15,
+  },
+  tabIndicator: {
+    backgroundColor: colors.primary,
+    borderRadius: 2,
+    height: 3,
+    width: 22,
+  },
+  tabIndicatorIdle: {
+    backgroundColor: 'transparent',
   },
   headerAction: {
     marginRight: spacing.xs,

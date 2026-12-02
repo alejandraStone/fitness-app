@@ -201,6 +201,97 @@ export function isoWeekdayOf(value: DateOnly): IsoWeekday {
   return (dayOfWeek === 0 ? 7 : dayOfWeek) as IsoWeekday;
 }
 
+/**
+ * Moves a date by a whole number of days.
+ *
+ * Arithmetic uses UTC calendar components so the result never shifts with the
+ * device's local time zone. Throws when the date or offset is invalid or when
+ * the result falls outside the supported `0000`–`9999` range.
+ */
+export function addDays(date: DateOnly, offset: number): DateOnly {
+  const parsed = parseDateOnly(date);
+  if (parsed === null) {
+    throw new Error('Invalid date-only value.');
+  }
+  if (!Number.isInteger(offset)) {
+    throw new Error('Day offset must be an integer.');
+  }
+
+  const result = createUtcDate(parsed.year, parsed.month, parsed.day);
+  result.setUTCDate(result.getUTCDate() + offset);
+
+  const year = result.getUTCFullYear();
+  if (!Number.isFinite(year) || year < 0 || year > 9999) {
+    throw new Error('Resulting date is outside the supported range.');
+  }
+
+  return formatDateOnly({
+    year,
+    month: result.getUTCMonth() + 1,
+    day: result.getUTCDate(),
+  });
+}
+
+/**
+ * Returns the Monday of the Monday–Sunday week containing `date`.
+ *
+ * Any valid date is normalized to its week start.
+ */
+export function startOfWeek(date: DateOnly): DateOnly {
+  return addDays(date, 1 - isoWeekdayOf(date));
+}
+
+/**
+ * Returns the Sunday of the Monday–Sunday week containing `date`.
+ *
+ * Any valid date is normalized to its week end.
+ */
+export function endOfWeek(date: DateOnly): DateOnly {
+  return addDays(startOfWeek(date), 6);
+}
+
+/**
+ * Lists the seven Monday–Sunday dates of the week containing `weekStart`.
+ *
+ * The input does not need to be a Monday; any valid date resolves to its
+ * Monday–Sunday week.
+ */
+export function listWeekDates(weekStart: DateOnly): DateOnly[] {
+  const monday = startOfWeek(weekStart);
+  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+}
+
+/**
+ * Returns the Monday of the week `offset` whole weeks away from the week
+ * containing `weekStart`.
+ *
+ * Non-integer offsets are rejected. Results outside the supported
+ * `0000`–`9999` range throw.
+ */
+export function shiftWeek(weekStart: DateOnly, offset: number): DateOnly {
+  const monday = startOfWeek(weekStart);
+  if (!Number.isInteger(offset)) {
+    throw new Error('Week offset must be an integer.');
+  }
+
+  return addDays(monday, offset * 7);
+}
+
+/**
+ * Returns whether `date` falls inside the Monday–Sunday week containing
+ * `weekStart`.
+ *
+ * Returns false when either value is not a valid date-only value.
+ */
+export function isDateInWeek(date: DateOnly, weekStart: DateOnly): boolean {
+  if (!isValidDateOnly(date) || !isValidDateOnly(weekStart)) {
+    return false;
+  }
+
+  const monday = startOfWeek(weekStart);
+  return date >= monday && date <= addDays(monday, 6);
+}
+
 function isValidCalendarDate(
   year: number,
   month: number,

@@ -37,6 +37,16 @@ export class SqliteProgressionDecisionRepository
     return rows.map((row) => row.workout_exercise_id);
   }
 
+  async findAllKeepWeightDecisionIds(): Promise<WorkoutExerciseId[]> {
+    const rows = await this.database.getAllAsync<DecisionRow>(
+      `SELECT workout_exercise_id
+       FROM progression_keep_weight_decisions
+       ORDER BY workout_exercise_id ASC`,
+    );
+
+    return rows.map((row) => row.workout_exercise_id);
+  }
+
   async saveKeepWeightDecision(
     workoutExerciseId: WorkoutExerciseId,
     decidedAt: Timestamp,

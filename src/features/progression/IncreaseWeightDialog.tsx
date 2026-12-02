@@ -36,7 +36,7 @@ export interface IncreaseWeightDialogProps {
  * The field always starts empty and the value is validated locally before the
  * route persists it. The dialog stays open while saving so a failure remains
  * visible in context. A scoped Paper theme gives the dialog, its text input
- * and its focus states the same palette as the Workout Detail screen. The
+ * and its focus states the same warm palette as Workout Detail and Home. The
  * provider is mounted in a full-screen absolute host because PaperProvider
  * renders a flex container; without it the provider would consume layout space
  * and shrink the screen behind the dialog. KeyboardAvoidingView shrinks that

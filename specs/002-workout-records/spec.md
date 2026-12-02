@@ -4,21 +4,21 @@
 
 Allow users to record the actual performance of an existing routine on a selected date, preserve a historical snapshot of the planned configuration, review saved workouts, and edit their recorded performance without altering the source routine or its history.
 
-This feature covers workout recording, saved workout detail, and workout history. Progression charts, personal records, and progression recommendations belong to a later feature.
+This feature covers workout recording, saved workout detail, and workout history. Progression charts, personal records, and progression recommendations belong to `specs/003-progression/spec.md`.
 
 ## 2. Scope
 
 ### In scope
 
-- Start workout recording from a routine scheduled on the Home calendar.
+- Start workout recording from a routine scheduled on the Home weekly calendar.
 - Record actual weight and repetitions for every planned set.
 - Capture and preserve a historical snapshot of the routine configuration.
 - Show the previous saved result for the same exercise when available.
 - Save workouts transactionally with all exercises and sets.
 - Open saved workout detail immediately after saving.
 - View and edit saved workout performance.
-- Access Workout History from the Home `Actividad` section.
-- Show workout activity in Home and distinguish saved workouts from scheduled routines on the calendar.
+- Access Workout History from the Home weekly metrics section.
+- Show weekly training activity in Home and distinguish saved workouts from scheduled routines on the weekly calendar.
 - Persist workouts locally and preserve history when routines are edited or deleted.
 - Enforce at most one saved workout per routine and date.
 
@@ -50,7 +50,7 @@ This feature covers workout recording, saved workout detail, and workout history
 
 ### FR-01: Recording entry and eligibility
 
-A workout recording MUST start from a routine scheduled on the Home calendar for the selected date.
+A workout recording MUST start from a routine scheduled on the Home weekly calendar for the selected date.
 
 The selected date MUST be today or a past date. A future date MUST NOT expose the recording action.
 
@@ -151,7 +151,7 @@ After a successful save, the application MUST open the saved Workout Detail scre
 
 The application MUST NOT show a success snackbar. The saved workout detail is the success confirmation.
 
-### FR-06: Home card state and calendar
+### FR-06: Home card state and weekly calendar
 
 For a scheduled routine on Home:
 
@@ -163,7 +163,7 @@ If a routine is no longer scheduled for the date after a workout was saved, the 
 
 If the source routine is deleted, its saved workouts MUST remain available in Workout History.
 
-The Home calendar MUST distinguish dates with scheduled routines from dates with saved workouts. A date containing both MUST represent both states.
+The Home weekly calendar MUST distinguish dates with scheduled routines from dates with saved workouts. A date containing both MUST represent both states.
 
 The exact calendar indicator treatment is defined by the design documentation.
 
@@ -186,7 +186,7 @@ The workout date MUST NOT be editable.
 
 A saved workout MUST NOT expose a delete action.
 
-Progression suggestions and progression results are outside this feature and MUST NOT be shown as placeholders.
+Progression recommendations are owned by `specs/003-progression/spec.md` and are composed into Workout Detail by that feature. This feature MUST NOT show recommendation placeholders.
 
 ### FR-08: Editing a saved workout
 
@@ -211,7 +211,7 @@ Editing a workout MUST NOT modify the source routine or its planned configuratio
 
 ### FR-09: Workout History
 
-Workout History MUST be a secondary stack screen opened from the Home `Actividad` section through `Ver historial`.
+Workout History MUST be a secondary stack screen opened from the Home weekly metrics section through `Ver historial`.
 
 It MUST show only saved workouts, never scheduled routines that have not been recorded.
 
@@ -229,13 +229,15 @@ When no saved workouts exist, the screen MUST show a clear empty state in Spanis
 
 Loading and persistence errors MUST be shown with retry options where appropriate.
 
-### FR-10: Home Activity summary
+### FR-10: Home weekly metrics
 
-The Home `Actividad` section MUST show the number of saved workouts in the visible month and provide access to Workout History through `Ver historial`.
+The Home weekly metrics section MUST provide access to Workout History through `Ver historial` and MUST show the number of saved workouts in the selected Monday–Sunday week.
 
-When the visible month has no saved workouts, the section MUST show a Spanish empty message while keeping `Ver historial` available.
+When the selected week has no saved workouts, the section MUST show a Spanish empty message while keeping `Ver historial` available.
 
-The summary MUST be calculated from saved workouts only. Scheduled routines and planned targets MUST NOT count as completed training.
+The weekly section MUST be calculated from saved workouts only. Scheduled routines, planned sessions and planned targets MUST NOT count as completed training.
+
+The complete Home weekly dashboard composition, including total volume and week-over-week improvement, is defined by `specs/004-home/spec.md`.
 
 ### FR-11: Draft lifecycle
 
@@ -383,13 +385,13 @@ Interactive controls MUST have clear accessibility labels and usable touch targe
 
 **And** selecting one MUST open its Workout Detail.
 
-### AC-12: Show activity and calendar state
+### AC-12: Show weekly activity and calendar state
 
-**Given** saved workouts exist in the visible month,
+**Given** saved workouts exist in the selected week,
 
 **When** Home loads,
 
-**Then** the `Actividad` section MUST show the monthly count and `Ver historial`.
+**Then** the weekly metrics section MUST show the selected week's saved-workout count and `Ver historial`.
 
 **And** dates with saved workouts MUST be visually distinguishable from dates with scheduled routines.
 
@@ -431,7 +433,8 @@ Interactive controls MUST have clear accessibility labels and usable touch targe
 
 - `specs/001-routines/spec.md` defines routine configuration, scheduling, and Home entry points.
 - `docs/architecture/database.md` defines the workout, workout exercise, and set persistence model.
-- `docs/desing/screens.md` defines Record Workout, Workout Detail, Workout History, Home activity, and calendar presentation.
+- `docs/desing/screens.md` defines Record Workout, Workout Detail, Workout History, Home weekly metrics, and weekly calendar presentation.
+- `specs/004-home/spec.md` defines the Home weekly dashboard composition, weekly metrics and `Ver historial` entry point.
 - `docs/desing/design-system.md` defines visual and component conventions.
 - Every recorded routine contains at least one exercise, as guaranteed by the routines feature.
 - Weight unit selection remains deferred to the Profile feature; workout weights are stored and displayed in kilograms.

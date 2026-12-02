@@ -25,9 +25,9 @@ import {
   type RemoveRoutineAssignmentResult,
 } from '../application/routines/remove-routine-assignment';
 import {
-  resolveMonthlySchedule as resolveMonthlyScheduleUseCase,
-  type ResolveMonthlyScheduleResult,
-} from '../application/routines/resolve-monthly-schedule';
+  resolveWeeklySchedule as resolveWeeklyScheduleUseCase,
+  type ResolveWeeklyScheduleResult,
+} from '../application/routines/resolve-weekly-schedule';
 import {
   resolveScheduledRoutineEntries as resolveScheduledRoutineEntriesUseCase,
   type ResolveScheduledRoutineEntriesResult,
@@ -92,9 +92,9 @@ export interface RoutineServices {
     date: DateOnly,
   ) => Promise<DuplicateRoutineResult>;
   deleteRoutine: (routineId: RoutineId) => Promise<DeleteRoutineResult>;
-  resolveMonthlySchedule: (
-    monthStart: DateOnly,
-  ) => Promise<ResolveMonthlyScheduleResult>;
+  resolveWeeklySchedule: (
+    weekDate: DateOnly,
+  ) => Promise<ResolveWeeklyScheduleResult>;
   resolveScheduledRoutineEntries: (
     date: DateOnly,
   ) => Promise<ResolveScheduledRoutineEntriesResult>;
@@ -177,8 +177,8 @@ export function createRoutineServices(
       ),
     deleteRoutine: (routineId) =>
       deleteRoutineUseCase(routineId, { routineRepository }),
-    resolveMonthlySchedule: (monthStart) =>
-      resolveMonthlyScheduleUseCase(monthStart, {
+    resolveWeeklySchedule: (weekDate) =>
+      resolveWeeklyScheduleUseCase(weekDate, {
         routineRepository,
         schedulingRepository,
       }),

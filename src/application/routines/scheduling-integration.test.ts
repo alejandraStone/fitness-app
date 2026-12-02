@@ -9,7 +9,7 @@ import { SqliteSchedulingRepository } from '../../data/routines/sqlite-schedulin
 import { assignRoutineToDate } from './assign-routine-to-date';
 import { createRoutine } from './create-routine';
 import { removeRoutineAssignment } from './remove-routine-assignment';
-import { resolveMonthlySchedule } from './resolve-monthly-schedule';
+import { resolveWeeklySchedule } from './resolve-weekly-schedule';
 import { setRoutineWeekdays } from './set-routine-weekdays';
 
 const CREATED = '2026-10-18T08:00:00.000Z';
@@ -66,16 +66,19 @@ describe('scheduling persistence workflow', () => {
       throw new Error('Expected the routine to be assigned.');
     }
 
-    const initialMonth = await resolveMonthlySchedule('2026-10-01', {
+    const initialWeek = await resolveWeeklySchedule('2026-10-19', {
       routineRepository,
       schedulingRepository,
     });
-    if (!initialMonth.ok) {
-      throw new Error('Expected the monthly schedule to load.');
+    if (!initialWeek.ok) {
+      throw new Error('Expected the weekly schedule to load.');
     }
 
-    expect(initialMonth.days).toHaveLength(1);
-    expect(initialMonth.days[0]).toMatchObject({
+    expect(initialWeek.days).toHaveLength(7);
+    const initialMonday = initialWeek.days.find(
+      (day) => day.date === '2026-10-19',
+    );
+    expect(initialMonday).toMatchObject({
       date: '2026-10-19',
       routines: [
         {
@@ -94,21 +97,15 @@ describe('scheduling persistence workflow', () => {
       throw new Error('Expected the recurring days to update.');
     }
 
-    const monthlyWithBothSources = await resolveMonthlySchedule('2026-10-01', {
+    const weeklyWithBothSources = await resolveWeeklySchedule('2026-10-19', {
       routineRepository,
       schedulingRepository,
     });
-    if (!monthlyWithBothSources.ok) {
-      throw new Error('Expected the monthly schedule to load.');
+    if (!weeklyWithBothSources.ok) {
+      throw new Error('Expected the weekly schedule to load.');
     }
 
-    expect(monthlyWithBothSources.days.map((day) => day.date)).toEqual([
-      '2026-10-05',
-      '2026-10-12',
-      '2026-10-19',
-      '2026-10-26',
-    ]);
-    const october19 = monthlyWithBothSources.days.find(
+    const october19 = weeklyWithBothSources.days.find(
       (day) => day.date === '2026-10-19',
     );
     expect(october19?.routines).toHaveLength(1);
@@ -123,21 +120,22 @@ describe('scheduling persistence workflow', () => {
       }),
     ).resolves.toEqual({ ok: true });
 
-    const monthlyRecurringOnly = await resolveMonthlySchedule('2026-10-01', {
+    const weeklyRecurringOnly = await resolveWeeklySchedule('2026-10-19', {
       routineRepository,
       schedulingRepository,
     });
-    if (!monthlyRecurringOnly.ok) {
-      throw new Error('Expected the monthly schedule to load.');
+    if (!weeklyRecurringOnly.ok) {
+      throw new Error('Expected the weekly schedule to load.');
     }
 
-    const recurringOnlyDay = monthlyRecurringOnly.days.find(
+    const recurringOnlyDay = weeklyRecurringOnly.days.find(
       (day) => day.date === '2026-10-19',
     );
     expect(recurringOnlyDay?.routines[0].recurring).toBe(true);
     expect(recurringOnlyDay?.routines[0].assignment).toBeUndefined();
     expect(
-      monthlyRecurringOnly.days.find((day) => day.date === '2026-10-20'),
-    ).toBeUndefined();
+      weeklyRecurringOnly.days.find((day) => day.date === '2026-10-20')
+        ?.routines,
+    ).toEqual([]);
   });
 });

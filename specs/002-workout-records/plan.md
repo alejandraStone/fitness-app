@@ -165,6 +165,8 @@ Register stack screens with Spanish titles:
 
 ### Phase 4 — Home integration
 
+> Superseded for Home by `specs/004-home/plan.md`: Home now loads the selected Monday–Sunday week and renders weekly metrics instead of the monthly `Actividad` summary. The workout recording rules below remain current.
+
 - Load the monthly schedule and saved-workout summaries for the visible month.
 - Add a saved-workout lookup by selected date and routine.
 - Render `Registrar mi entrenamiento` for eligible today/past routines without a saved workout.

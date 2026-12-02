@@ -19,6 +19,12 @@ export interface ScheduledRoutineEntry {
   assignment?: RoutineAssignment;
 }
 
+/** Effective routines scheduled for one date. */
+export interface ScheduledDay {
+  date: DateOnly;
+  routines: ScheduledRoutineEntry[];
+}
+
 /**
  * Combines recurring weekdays and individual-date assignments for one date.
  *

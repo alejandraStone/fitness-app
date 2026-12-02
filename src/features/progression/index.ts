@@ -10,3 +10,9 @@ export {
   type ProgressionSectionProps,
   type ProgressionStatus,
 } from './ProgressionSection';
+export {
+  useProgressionActions,
+  type ProgressionActionOutcome,
+  type ProgressionLoadOutcome,
+  type UseProgressionActionsOptions,
+} from './useProgressionActions';

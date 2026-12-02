@@ -13,9 +13,13 @@ import {
   type ListWorkoutHistoryResult,
 } from '../application/workouts/list-workout-history';
 import {
-  listWorkoutsByMonth as listWorkoutsByMonthUseCase,
-  type ListWorkoutsByMonthResult,
-} from '../application/workouts/list-workouts-by-month';
+  getWeeklyTrainingMetrics as getWeeklyTrainingMetricsUseCase,
+  type GetWeeklyTrainingMetricsResult,
+} from '../application/workouts/get-weekly-training-metrics';
+import {
+  listWorkoutsByDateRange as listWorkoutsByDateRangeUseCase,
+  type ListWorkoutsByDateRangeResult,
+} from '../application/workouts/list-workouts-by-date-range';
 import {
   prepareWorkoutRecording as prepareWorkoutRecordingUseCase,
   type PrepareWorkoutRecordingInput,
@@ -61,9 +65,13 @@ export interface WorkoutServices {
     input: UpdateWorkoutActualsInput,
   ) => Promise<UpdateWorkoutActualsResult>;
   listWorkoutHistory: () => Promise<ListWorkoutHistoryResult>;
-  listWorkoutsByMonth: (
-    monthDate: DateOnly,
-  ) => Promise<ListWorkoutsByMonthResult>;
+  listWorkoutsByDateRange: (
+    startDate: DateOnly,
+    endDateExclusive: DateOnly,
+  ) => Promise<ListWorkoutsByDateRangeResult>;
+  getWeeklyTrainingMetrics: (
+    selectedDate: DateOnly,
+  ) => Promise<GetWeeklyTrainingMetricsResult>;
 }
 
 /**
@@ -106,7 +114,11 @@ export function createWorkoutServices(
       updateWorkoutActualsUseCase(input, { workoutRepository }),
     listWorkoutHistory: () =>
       listWorkoutHistoryUseCase({ workoutRepository }),
-    listWorkoutsByMonth: (monthDate) =>
-      listWorkoutsByMonthUseCase(monthDate, { workoutRepository }),
+    listWorkoutsByDateRange: (startDate, endDateExclusive) =>
+      listWorkoutsByDateRangeUseCase(startDate, endDateExclusive, {
+        workoutRepository,
+      }),
+    getWeeklyTrainingMetrics: (selectedDate) =>
+      getWeeklyTrainingMetricsUseCase(selectedDate, { workoutRepository }),
   };
 }

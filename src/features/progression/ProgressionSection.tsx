@@ -40,7 +40,7 @@ export interface ProgressionSectionProps {
 }
 
 /**
- * Celebratory progression block shown only in Workout Detail.
+ * Celebratory progression block shown in Workout Detail and Home.
  *
  * A single recommendation keeps the reference's full trophy card. Multiple
  * recommendations collapse into compact rows so the explanation is not
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   heroCard: {
-    backgroundColor: workoutSummaryColors.accent,
+    backgroundColor: workoutSummaryColors.accentSoft,
     borderRadius: radii.xl,
     gap: spacing.md,
     overflow: "hidden",
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     fontWeight: "normal",
   },
   multiCard: {
-    backgroundColor: workoutSummaryColors.accent,
+    backgroundColor: workoutSummaryColors.accentSoft,
     borderRadius: radii.xl,
     gap: spacing.md,
     overflow: "hidden",

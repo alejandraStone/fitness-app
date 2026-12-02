@@ -15,6 +15,12 @@ export interface ProgressionDecisionRepository {
   ): Promise<WorkoutExerciseId[]>;
 
   /**
+   * Returns every workout exercise with a keep-weight decision across all
+   * saved workouts, ordered by stable identifier.
+   */
+  findAllKeepWeightDecisionIds(): Promise<WorkoutExerciseId[]>;
+
+  /**
    * Persists a keep-weight decision for one workout exercise.
    *
    * Repeating the same decision must not create a second row or replace the

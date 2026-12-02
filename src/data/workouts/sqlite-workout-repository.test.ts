@@ -499,6 +499,127 @@ describe('SqliteWorkoutRepository', () => {
     ).resolves.toEqual([]);
   });
 
+  it('returns zero training metrics for an empty range', async () => {
+    const workout = createAggregateWorkout(
+      'workout-a',
+      '2026-11-01',
+      '2026-11-01T10:00:00.000Z',
+      [[8]],
+    );
+    await repository.create(workout);
+
+    await expect(
+      repository.findTrainingMetricsByDateRange('2026-10-01', '2026-10-08'),
+    ).resolves.toEqual({ workoutCount: 0, totalVolumeKg: 0 });
+  });
+
+  it('counts workouts once and sums volume across exercises and sets', async () => {
+    const firstWorkout = createAggregateWorkout(
+      'workout-a',
+      '2026-11-01',
+      '2026-11-01T10:00:00.000Z',
+      [[8, 7], [12]],
+    );
+    const secondWorkout = createAggregateWorkout(
+      'workout-b',
+      '2026-11-02',
+      '2026-11-02T10:00:00.000Z',
+      [[5]],
+    );
+    const outside = createAggregateWorkout(
+      'workout-c',
+      '2026-10-31',
+      '2026-10-31T10:00:00.000Z',
+      [[9]],
+    );
+
+    await repository.create(firstWorkout);
+    await repository.create(secondWorkout);
+    await repository.create(outside);
+
+    await expect(
+      repository.findTrainingMetricsByDateRange('2026-11-01', '2026-11-03'),
+    ).resolves.toEqual({ workoutCount: 2, totalVolumeKg: 640 });
+  });
+
+  it('uses a half-open range for training metrics', async () => {
+    const firstDay = createAggregateWorkout(
+      'first-day',
+      '2026-11-01',
+      '2026-11-01T09:00:00.000Z',
+      [[6]],
+    );
+    const lastDay = createAggregateWorkout(
+      'last-day',
+      '2026-11-02',
+      '2026-11-02T09:00:00.000Z',
+      [[7]],
+    );
+    const exclusiveEnd = createAggregateWorkout(
+      'exclusive-end',
+      '2026-11-03',
+      '2026-11-03T09:00:00.000Z',
+      [[8]],
+    );
+
+    await repository.create(firstDay);
+    await repository.create(lastDay);
+    await repository.create(exclusiveEnd);
+
+    await expect(
+      repository.findTrainingMetricsByDateRange('2026-11-01', '2026-11-03'),
+    ).resolves.toEqual({ workoutCount: 2, totalVolumeKg: 260 });
+  });
+
+  it('includes zero-load sets and workouts from deleted routines', async () => {
+    const zeroLoad = createWorkout({
+      id: 'zero-load',
+      routineId: 'deleted-routine',
+      date: '2026-11-01',
+      exercises: [
+        createExercise({
+          id: 'zero-load-exercise',
+          sets: [
+            createSet({ id: 'zero-load-set-1', setNumber: 1, weightKg: 0, reps: 12 }),
+            createSet({ id: 'zero-load-set-2', setNumber: 2, weightKg: 0, reps: 10 }),
+          ],
+        }),
+      ],
+    });
+
+    await repository.create(zeroLoad);
+
+    await expect(
+      repository.findTrainingMetricsByDateRange('2026-11-01', '2026-11-02'),
+    ).resolves.toEqual({ workoutCount: 1, totalVolumeKg: 0 });
+  });
+
+  it('reflects edited actual sets in training metrics', async () => {
+    const workout = createAggregateWorkout(
+      'workout-a',
+      '2026-11-01',
+      '2026-11-01T10:00:00.000Z',
+      [[8]],
+    );
+    await repository.create(workout);
+
+    await repository.updateActualSets({
+      ...workout,
+      exercises: [
+        {
+          ...workout.exercises[0],
+          sets: [
+            { ...workout.exercises[0].sets[0], weightKg: 30, reps: 10 },
+          ],
+        },
+      ],
+    });
+
+    await expect(
+      repository.findTrainingMetricsByDateRange('2026-11-01', '2026-11-02'),
+    ).resolves.toEqual({ workoutCount: 1, totalVolumeKg: 300 });
+  });
+
   it('returns every complete workout ordered by date, save timestamp and identifier', async () => {
     const older = createAggregateWorkout(
       'older',

@@ -7,3 +7,5 @@
 export { monthOfDateOnly, todayDateOnly } from './calendar-grid';
 export { MonthlyCalendar } from './MonthlyCalendar';
 export { getAssignmentRemovalCopy } from './scheduled-routine-copy';
+export { ScheduledDayList } from './ScheduledDayList';
+export { WeeklyCalendar, type WeeklyCalendarProps } from './WeeklyCalendar';

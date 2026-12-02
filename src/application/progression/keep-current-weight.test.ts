@@ -24,6 +24,9 @@ function createRepository(error?: Error): InMemoryDecisionRepository {
     async findKeepWeightDecisionIds(): Promise<WorkoutExerciseId[]> {
       throw new Error('Not used in this test.');
     },
+    async findAllKeepWeightDecisionIds(): Promise<WorkoutExerciseId[]> {
+      throw new Error('Not used in this test.');
+    },
     async saveKeepWeightDecision(
       workoutExerciseId: WorkoutExerciseId,
       decidedAt: Timestamp,

@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
-import { Card, IconButton, Text, TouchableRipple } from 'react-native-paper';
+import { StyleSheet, View } from "react-native";
+import { Card, IconButton, Text, TouchableRipple } from "react-native-paper";
 
-import type { Routine } from '../../domain/routines';
-import { colors, radii, spacing } from '../../shared/ui/theme';
-import { formatWeekdays } from './format';
+import type { Routine } from "../../domain/routines";
+import { colors, radii, spacing } from "../../shared/ui/theme";
+import { formatWeekdays } from "./format";
 
 export interface RoutineSummaryCardProps {
   routine: Routine;
@@ -39,8 +39,7 @@ export function RoutineSummaryCard({
               {formatWeekdays(routine.weekdays)}
             </Text>
             <Text style={styles.meta} variant="bodySmall">
-              {exerciseCount}{' '}
-              {exerciseCount === 1 ? 'ejercicio' : 'ejercicios'}
+              {exerciseCount} {exerciseCount === 1 ? "ejercicio" : "ejercicios"}
             </Text>
           </View>
         </TouchableRipple>
@@ -73,8 +72,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    alignItems: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    flexDirection: "row",
     gap: spacing.sm,
     padding: 0,
     paddingRight: spacing.sm,
@@ -89,11 +88,11 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   actions: {
-    alignItems: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    flexDirection: "row",
     flexShrink: 0,
     gap: spacing.xs,
   },

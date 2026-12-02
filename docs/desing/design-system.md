@@ -11,13 +11,14 @@ established the violet, ivory and lime identity used by the application. On
 2026-11-18 the saved-workout summary was revised to a screen-scoped palette:
 beige canvas, cream cards, dark brown text, lime actions and progress, lavender
 large blocks, chips and secondary buttons, sky-blue information, and red
-reserved for warnings and destructive actions. That palette applies only to
-Workout Detail; the rest of the application keeps the violet baseline until a
-global migration is explicitly approved.
+reserved for warnings and destructive actions. On 2026-11-21 that warm palette
+was extended to Home as the weekly training dashboard. Workout Detail and Home
+share it; the rest of the application keeps the violet baseline until a global
+migration is explicitly approved.
 
 The global tokens below remain the baseline for every screen except Workout
-Detail, which uses the scoped palette in §3. The previous rose-primary palette
-is superseded.
+Detail and Home, which use the warm palette in §3. The previous rose-primary
+palette is superseded.
 
 - **UI component library:** `react-native-paper` `5.15.3` (MIT).
 - **Platform support:** React Native, Expo SDK 58, iOS, Android and web.
@@ -56,12 +57,12 @@ training tool, not a performance-intimidation interface and not a stereotyped
   coral, peach, sage and sand accents.
 - Generously rounded surfaces, pill actions and subtle, diffuse shadows instead
   of hard borders everywhere.
-- Workout Detail uses its own beige, cream and dark-brown canvas with lime,
-  lavender and sky-blue accents. Energy comes from geometric rings, speed arcs,
-  saturated color blocks, a lime marker highlight and recolored original
+- Workout Detail and Home use the warm beige, cream and dark-brown canvas with
+  lime, lavender and sky-blue accents. Energy comes from geometric rings, speed
+  arcs, saturated color blocks, a lime marker highlight and recolored original
   illustrations. Lavender is used only in defined blocks, chips and buttons,
   never as organic background stains. Red is reserved for warnings and
-  destructive actions.
+  destructive actions. Home uses the same palette for its weekly dashboard.
 - Generous spacing and a clear type hierarchy.
 - Original bundled vector illustrations carry the celebratory moments. Do not
   substitute emojis or stock photography, and do not introduce remote images.
@@ -132,10 +133,10 @@ Core values are mapped into the Material 3 `MD3LightTheme` in
 stock Material colors. The additional semantic surfaces and accents are used
 through the exported `colors` object.
 
-### Workout Detail palette (screen-scoped)
+### Warm palette (Workout Detail and Home)
 
 These tokens are exported as `workoutSummaryColors` in
-`src/shared/ui/theme.ts`. They apply only to Workout Detail. `workoutSummaryTheme`
+`src/shared/ui/theme.ts`. They apply to Workout Detail and Home. `workoutSummaryTheme`
 maps them into a nested Paper theme for the weight dialog and its text input;
 it never replaces the global provider.
 
@@ -232,8 +233,9 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
 - Shared wrappers in `src/shared/ui` own the app's default appearance:
   - `AppButton` for primary, secondary, outline, progress/acceptance, dark and
     destructive actions. `progress` uses `colors.sage`. `summaryAction` (lime)
-    and `summaryAccent` (lavender) are reserved for Workout Detail. All variants
-    are pill-shaped with a minimum content height of 44.
+    and `summaryAccent` (lavender) are reserved for the warm-palette screens,
+    Workout Detail and Home. All variants are pill-shaped with a minimum content
+    height of 44.
   - `SheetHeaderAction` for compact actions in a navigation header or on either
     side of a sheet title, such as `Cancelar`/`Guardar` or
     `Cancelar`/`Continuar`.
@@ -262,7 +264,7 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
   - Expo Router `formSheet` routes for approved sheets (S2–S5, plus S1 when opened from Routine Detail);
   - in-app Paper dialogs only for destructive confirmations, brief
     acknowledgements and the single-field `Aumentar peso` confirmation in
-    Workout Detail.
+    Workout Detail and Home.
 - S5 is the full-height routine creation sheet. It has no navigation-header back
   button and places `Cancelar` and `Continuar` on either side of its title. It
   collects the routine name and optional planning; it never renders an exercise
@@ -285,35 +287,49 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
 ## 5. Scheduling and Workout Presentation
 
 - Home opens with a single short greeting (`Hola` until Profile is implemented,
-  then `Hola, <name>`) followed immediately by the calendar. Do not use a
+  then `Hola, <name>`) followed immediately by the weekly calendar. Do not use a
   marketing tagline, long subtitle or `Rutinas` shortcut in the greeting.
-- The `Actividad` section appears below the selected-date section. It shows the
-  number of saved workouts in the visible month, uses a Spanish empty message
-  when the month has none, and keeps `Ver historial` available in both states.
-  Only saved workouts count; scheduled routines, planned sessions and planned
-  targets never count as completed training. Progression suggestions remain
-  reserved for the Progression feature and are not rendered as placeholders.
-- The Home calendar is a fixed six-week, Monday-first grid. A fixed grid avoids
-  layout jumps when changing months.
-- Dates with scheduled routines show a small primary-color dot. Dates with
-  saved workouts show a small sage-colored bar. A date with both states shows
-  both markers side by side, so the distinction does not rely on color alone.
-  The selected date renders both markers in the on-primary color.
+- The Home calendar is a Monday–Sunday seven-day strip with a week-range label
+  and `Semana anterior` / `Semana siguiente` actions. It is not a monthly grid.
+  Each navigation action moves exactly seven days and keeps the selected date on
+  the same weekday. Home does not render a fixed six-week grid.
+- Dates with scheduled routines show a small dark-brown dot. Dates with saved
+  workouts show a small sky-blue bar. A date with both states shows both markers
+  side by side, so the distinction does not rely on color alone. The selected
+  date renders both markers in the on-action color.
 - A legend below the calendar labels the dot as `Rutina programada` and the bar
-  as `Entrenamiento guardado`. Calendar accessibility labels include both the
-  scheduled-routine count and the saved-workout count for the date. Saved
-  workouts keep their marker even when their source routine is no longer
-  scheduled or has been deleted.
-- The selected date is filled with the primary color. Today has a subtle
-  outline when it is not selected.
+  as `Entrenamiento guardado`. Calendar accessibility labels include the full
+  date, the scheduled-routine count, the saved-workout count and the selected
+  state. Saved workouts keep their marker even when their source routine is no
+  longer scheduled or has been deleted.
+- The selected date uses a lime surface with dark-brown content. Today has a
+  subtle outline when it is not selected.
 - The selected-date section below the calendar uses a dynamic title:
   `Rutinas de hoy` for today and `Rutinas del día` for another date. It does not
   repeat the selected date or add a generic subtitle.
-- Scheduled routine cards show the name, exercise count and one full-width
-  workout action with an icon: `Registrar mi entrenamiento` for a today or past
-  date without a saved workout, or `Ver entrenamiento` when a saved workout
-  exists. A future date shows no recording action. Tapping the card still opens
-  the routine summary.
+- Scheduled routine cards show the name, exercise count, a `Pendiente` or
+  `Registrado` state chip and one full-width workout action with an icon:
+  `Registrar mi entrenamiento` for a today or past date without a saved workout,
+  or `Ver entrenamiento` when a saved workout exists. A future date shows no
+  recording action. Tapping the card still opens the routine summary.
+- `Registrado` comes from a saved workout only. Do not show per-exercise
+  completion counts, progress bars or invented labels such as
+  `3/4 completados`.
+- When at least one recommendation is pending, a `Tu progresión` block appears
+  between the selected-day routines and the weekly metrics. It uses the
+  lavender recommendation surfaces defined by `specs/003-progression` and is
+  omitted entirely when none are pending. It never renders as a placeholder.
+- The `Tu semana` section appears below the recommendations. It uses a 2+1
+  hierarchy: `Entrenamientos` and `Volumen total` as the two primary tiles, and
+  `Mejora personal` as one full-width secondary tile. Values use large numeric
+  type with small uppercase labels. `Ver historial` lives in the section header
+  and remains available in every state.
+- Weekly metrics describe the selected Monday–Sunday week. A positive
+  `Mejora personal` uses the lime positive treatment; zero and negative values
+  use a neutral brown treatment and never red. When either week lacks positive
+  external-load volume, the tile shows `Sin comparación todavía`. When the week
+  has training but no external load, `Volumen total` shows `Sin carga externa`
+  instead of `0 kg`.
 - Do not show `Planificada`, recurrence chips or one-time assignment chips on
   Home. Recurrence and date assignments are summarized in Routine Detail.
 - A one-time assignment is removed from the card's overflow menu
@@ -416,10 +432,12 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
   pre-fills or auto-applies an increment. `Mantener peso` persists the
   keep-weight decision and removes the affected recommendation immediately.
   `Decidir después` collapses the card or row without persisting anything. The
-  block is omitted while recommendations load or refresh and when evaluation
-  fails. Persistence failures stay inline. No success snackbar, badge or
-  confirmation is used. The dialog's Paper theme is scoped to Workout Detail so
-  its input focus, cursor and labels use the same brown and cream palette.
+  block is omitted during the initial load and when evaluation fails; during a
+  refresh it may remain visible until the new result replaces it. Persistence
+  failures stay inline. No success snackbar, badge or confirmation is used. The
+  dialog's Paper theme is scoped to the warm-palette screens, Workout Detail and
+  Home, so its input focus, cursor and labels use the same brown and cream
+  palette.
 - Workout History groups saved workouts by month, newest first, and shows the
   date, historical routine name and `N ejercicios · N series`. It never includes
   scheduled routines that have not been saved.
