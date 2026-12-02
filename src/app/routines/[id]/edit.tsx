@@ -6,26 +6,23 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  View,
 } from "react-native";
-import { Button } from "react-native-paper";
 
 import { validateRoutineName, type Routine } from "../../../domain/routines";
 import { routineToFormValues } from "../../../features/routine-management/routine-form-values";
 import { useRoutineServices } from "../../../providers/RoutineServicesProvider";
 import { AppTextInput } from "../../../shared/ui/AppTextInput";
-import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ErrorBanner } from "../../../shared/ui/ErrorBanner";
 import { ErrorState } from "../../../shared/ui/ErrorState";
 import { LoadingState } from "../../../shared/ui/LoadingState";
 import { Screen } from "../../../shared/ui/Screen";
 import { SheetHeaderAction } from "../../../shared/ui/SheetHeaderAction";
-import { colors, spacing } from "../../../shared/ui/theme";
+import { spacing } from "../../../shared/ui/theme";
 
 type LoadStatus = "loading" | "ready" | "notFound" | "error";
 
-/** Edits only the name of an existing routine or deletes it. */
+/** Edits only the name of an existing routine. */
 export default function EditRoutineNameScreen() {
   const router = useRouter();
   const services = useRoutineServices();
@@ -39,9 +36,6 @@ export default function EditRoutineNameScreen() {
   const [nameError, setNameError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [deleteVisible, setDeleteVisible] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (id === undefined) {
@@ -122,32 +116,7 @@ export default function EditRoutineNameScreen() {
     }
   }, [id, name, routine, router, saving, services]);
 
-  const handleDelete = useCallback(async () => {
-    if (id === undefined || deleting) {
-      return;
-    }
-
-    setDeleteError(null);
-    setDeleting(true);
-    try {
-      const result = await services.deleteRoutine(id);
-      if (result.ok) {
-        setDeleteVisible(false);
-        router.dismissTo("/routines");
-        return;
-      }
-
-      setDeleteError(
-        result.errors[0]?.message ?? "No se pudo eliminar la rutina.",
-      );
-    } catch {
-      setDeleteError("No se pudo eliminar la rutina. Inténtalo de nuevo.");
-    } finally {
-      setDeleting(false);
-    }
-  }, [deleting, id, router, services]);
-
-  const canSave = routine !== null && !saving && !deleting;
+  const canSave = routine !== null && !saving;
 
   if (status === "loading") {
     return (
@@ -225,43 +194,9 @@ export default function EditRoutineNameScreen() {
               returnKeyType="done"
               value={name}
             />
-            <View style={styles.deleteSection}>
-              <Button
-                disabled={saving || deleting}
-                icon="trash-can-outline"
-                loading={deleting}
-                mode="text"
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setDeleteError(null);
-                  setDeleteVisible(true);
-                }}
-                textColor={colors.danger}
-              >
-                Eliminar rutina
-              </Button>
-            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </Screen>
-
-      <ConfirmDialog
-        confirmLabel="Eliminar"
-        errorMessage={deleteError}
-        loading={deleting}
-        message="Se eliminarán su configuración y sus fechas planificadas. Los entrenamientos guardados no cambian."
-        onCancel={() => {
-          if (!deleting) {
-            setDeleteVisible(false);
-            setDeleteError(null);
-          }
-        }}
-        onConfirm={() => {
-          void handleDelete();
-        }}
-        title="¿Eliminar esta rutina?"
-        visible={deleteVisible}
-      />
     </>
   );
 }
@@ -274,9 +209,5 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: spacing.xl,
     gap: spacing.lg,
-  },
-  deleteSection: {
-    alignItems: "flex-start",
-    marginTop: spacing.xs,
   },
 });

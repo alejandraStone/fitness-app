@@ -12,6 +12,7 @@ import {
 import type { ScheduledRoutineEntry } from "../../application/routines/schedule-resolution";
 import type { RoutineId } from "../../domain/routines";
 import type { WorkoutId, WorkoutSummary } from "../../domain/workouts";
+import { RoutineThumbnailIllustration } from "../../entities/routine/RoutineThumbnailIllustration";
 import { AppButton } from "../../shared/ui/AppButton";
 import { Card } from "../../shared/ui/Card";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
@@ -22,7 +23,6 @@ import {
   spacing,
   workoutSummaryColors,
 } from "../../shared/ui/theme";
-import { RoutineThumbnailIllustration } from "./RoutineThumbnailIllustration";
 
 export interface ScheduledDayListProps {
   title: string;

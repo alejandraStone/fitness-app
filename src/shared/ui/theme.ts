@@ -96,6 +96,7 @@ export const colors = {
   shadow: appTheme.colors.shadow,
   danger: "#B23A36",
   dangerPressed: "#8F2B28",
+  dangerText: "#A8322E",
   onDanger: "#FFFFFF",
   disabled: "#B8B3A4",
   inputBackground: appTheme.colors.surface,

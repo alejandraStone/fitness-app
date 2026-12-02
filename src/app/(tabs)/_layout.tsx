@@ -1,7 +1,6 @@
-import { useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { StyleSheet, View } from 'react-native';
-import { Button, Icon, Text } from 'react-native-paper';
+import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radii, spacing } from '../../shared/ui/theme';
@@ -13,7 +12,6 @@ import { colors, fonts, radii, spacing } from '../../shared/ui/theme';
  * above the tab navigator so they keep focus and hide the tab bar.
  */
 export default function TabsLayout() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   return (
@@ -63,19 +61,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="routines/index"
         options={{
-          headerRight: () => (
-            <Button
-              accessibilityLabel="Crear una rutina"
-              compact
-              contentStyle={styles.headerActionContent}
-              icon="plus"
-              mode="text"
-              onPress={() => router.push('/routines/new')}
-              style={styles.headerAction}
-            >
-              Nueva
-            </Button>
-          ),
+          headerShown: false,
           tabBarAccessibilityLabel: 'Rutinas',
           tabBarIcon: ({ color, focused }) => (
             <Icon
@@ -160,12 +146,5 @@ const styles = StyleSheet.create({
   },
   tabIndicatorIdle: {
     backgroundColor: 'transparent',
-  },
-  headerAction: {
-    marginRight: spacing.xs,
-    borderRadius: radii.pill,
-  },
-  headerActionContent: {
-    minHeight: 44,
   },
 });

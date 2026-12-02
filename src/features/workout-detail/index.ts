@@ -3,4 +3,4 @@
  */
 export { WorkoutDetailHeader } from './WorkoutDetailHeader';
 export { WorkoutDetailView } from './WorkoutDetailView';
-export { WorkoutSummaryBackdrop } from './WorkoutSummaryIllustrations';
+export { CompletedWorkoutIllustration, WorkoutSummaryBackdrop } from './WorkoutSummaryIllustrations';
