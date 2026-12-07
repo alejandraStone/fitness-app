@@ -148,7 +148,7 @@ describe('workout persistence integration', () => {
           ...firstExercise,
           sets: [
             firstExercise.sets[0],
-            { ...firstExercise.sets[1], reps: 0 },
+            { ...firstExercise.sets[1], reps: -1 },
           ],
         },
       ],
@@ -163,6 +163,35 @@ describe('workout persistence integration', () => {
       workouts: 0,
       exercises: 0,
       sets: 0,
+    });
+  });
+
+  it('persists zero repetitions as an attempted set that was not completed', async () => {
+    const routine = createRoutine();
+    await routineRepository.create(routine);
+    const workout = createWorkoutFromRoutine(routine);
+    const firstExercise = workout.exercises[0];
+    const zeroWorkout: Workout = {
+      ...workout,
+      exercises: [
+        {
+          ...firstExercise,
+          sets: [
+            firstExercise.sets[0],
+            { ...firstExercise.sets[1], reps: 0 },
+          ],
+        },
+      ],
+    };
+
+    await workoutRepository.create(zeroWorkout);
+
+    await expect(workoutRepository.findById(workout.id)).resolves.toEqual(
+      zeroWorkout,
+    );
+    expect(summarizeWorkout(zeroWorkout)).toMatchObject({
+      totalSets: 2,
+      totalReps: firstExercise.sets[0].reps,
     });
   });
 

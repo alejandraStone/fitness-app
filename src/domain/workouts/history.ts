@@ -95,7 +95,8 @@ export function findPreviousExercisePerformance(
  * Calculates the saved-workout summary used by Home and Workout History.
  *
  * Counts come from actual saved exercises and sets, never from planned targets
- * or scheduled routines.
+ * or scheduled routines. A set recorded with zero repetitions counts as a
+ * recorded set but contributes no repetitions to the total.
  */
 export function summarizeWorkout(workout: Workout): WorkoutSummary {
   let totalSets = 0;

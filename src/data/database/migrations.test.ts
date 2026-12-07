@@ -245,7 +245,9 @@ describe('database migrations', () => {
       const version = await database.getFirstAsync<{ user_version: number }>(
         'PRAGMA user_version',
       );
-      expect(version?.user_version).toBe(4);
+      expect(version?.user_version).toBe(
+        MIGRATIONS[MIGRATIONS.length - 1].version,
+      );
 
       const exercises = await database.getAllAsync<{
         id: string;
@@ -281,6 +283,104 @@ describe('database migrations', () => {
       expect(
         workoutExerciseColumns.map((column) => column.name),
       ).not.toContain('description_snapshot');
+    } finally {
+      await database.closeAsync();
+    }
+  });
+
+  it('preserves recorded sets when rebuilding them to allow zero repetitions', async () => {
+    const database = new NodeSqliteDatabase(':memory:');
+
+    try {
+      await database.execAsync('PRAGMA foreign_keys = ON;');
+      await database.execAsync(MIGRATIONS[0].up);
+      await database.execAsync(MIGRATIONS[1].up);
+      await database.execAsync(MIGRATIONS[2].up);
+      await database.execAsync(MIGRATIONS[3].up);
+      await database.execAsync('PRAGMA user_version = 4;');
+
+      await database.runAsync(
+        `INSERT INTO workouts (
+           id, routine_id, date, routine_name_snapshot, saved_at
+         ) VALUES ('workout-1', 'routine-1', '2026-11-02', 'Lower A',
+           '2026-11-02T18:00:00.000Z')`,
+      );
+      await database.runAsync(
+        `INSERT INTO workout_exercises (
+           id, workout_id, name_snapshot, position, planned_sets,
+           planned_reps_min, planned_reps_max, planned_weight_kg
+         ) VALUES ('workout-exercise-1', 'workout-1', 'Back Squat', 0, 2,
+           8, 10, 75)`,
+      );
+      await database.runAsync(
+        `INSERT INTO sets (
+           id, workout_exercise_id, set_number, weight_kg, reps
+         ) VALUES ('set-1', 'workout-exercise-1', 1, 75, 10)`,
+      );
+      await database.runAsync(
+        `INSERT INTO sets (
+           id, workout_exercise_id, set_number, weight_kg, reps
+         ) VALUES ('set-2', 'workout-exercise-1', 2, 80, 6)`,
+      );
+
+      await migrateDatabase(database);
+
+      const preservedSets = await database.getAllAsync<{
+        id: string;
+        weight_kg: number;
+        reps: number;
+      }>(
+        `SELECT id, weight_kg, reps FROM sets
+         WHERE workout_exercise_id = ? ORDER BY set_number`,
+        ['workout-exercise-1'],
+      );
+      expect(preservedSets).toEqual([
+        { id: 'set-1', weight_kg: 75, reps: 10 },
+        { id: 'set-2', weight_kg: 80, reps: 6 },
+      ]);
+
+      await database.runAsync(
+        `INSERT INTO sets (
+           id, workout_exercise_id, set_number, weight_kg, reps
+         ) VALUES ('set-3', 'workout-exercise-1', 3, 75, 0)`,
+      );
+      const zeroSet = await database.getFirstAsync<{ reps: number }>(
+        'SELECT reps FROM sets WHERE id = ?',
+        ['set-3'],
+      );
+      expect(zeroSet?.reps).toBe(0);
+
+      await expect(
+        database.runAsync(
+          `INSERT INTO sets (
+             id, workout_exercise_id, set_number, weight_kg, reps
+           ) VALUES ('set-4', 'workout-exercise-1', 4, 75, -1)`,
+        ),
+      ).rejects.toThrow();
+
+      await expect(
+        database.runAsync(
+          `INSERT INTO sets (
+             id, workout_exercise_id, set_number, weight_kg, reps
+           ) VALUES ('set-5', 'missing-exercise', 1, 75, 8)`,
+        ),
+      ).rejects.toThrow();
+
+      await expect(
+        database.runAsync(
+          `INSERT INTO sets (
+             id, workout_exercise_id, set_number, weight_kg, reps
+           ) VALUES ('set-6', 'workout-exercise-1', 3, 75, 8)`,
+        ),
+      ).rejects.toThrow();
+
+      const index = await database.getAllAsync<{ name: string }>(
+        `SELECT name FROM sqlite_master
+         WHERE type = 'index' AND name = 'idx_sets_workout_exercise_id'`,
+      );
+      expect(index.map((entry) => entry.name)).toEqual([
+        'idx_sets_workout_exercise_id',
+      ]);
     } finally {
       await database.closeAsync();
     }

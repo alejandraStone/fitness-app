@@ -11,7 +11,7 @@ import {
 } from "../../shared/ui/theme";
 import { formatWeightKg } from "../routine/format";
 import { ExerciseThumbnailIllustration } from "./ExerciseThumbnailIllustration";
-import { formatExerciseUsedWeight } from "./format";
+import { countCompletedSets, formatExerciseUsedWeight } from "./format";
 
 export interface WorkoutExerciseViewProps {
   exercise: WorkoutExercise;
@@ -35,15 +35,16 @@ export function WorkoutExerciseView({ exercise }: WorkoutExerciseViewProps) {
     exercise.plannedRepsMin,
     exercise.plannedRepsMax,
   )}`;
+  const completedSets = countCompletedSets(exercise.sets);
   const complete =
-    exercise.plannedSets > 0 && exercise.sets.length >= exercise.plannedSets;
-  const setCountLabel = `${exercise.sets.length} de ${formatCompactSetCount(
+    exercise.plannedSets > 0 && completedSets >= exercise.plannedSets;
+  const setCountLabel = `${completedSets} de ${formatCompactSetCount(
     exercise.plannedSets,
   )}`;
   return (
     <View style={styles.card}>
       <TouchableRipple
-        accessibilityLabel={`${exercise.nameSnapshot}. ${target}. Peso utilizado: ${usedWeight}. ${setCountLabel} registradas. ${
+        accessibilityLabel={`${exercise.nameSnapshot}. ${target}. Peso utilizado: ${usedWeight}. ${setCountLabel} completadas. ${
           expanded ? "Ocultar resultados." : "Mostrar resultados."
         }`}
         accessibilityRole="button"
@@ -168,8 +169,8 @@ export function WorkoutSetView({ set, plannedRepsMax }: WorkoutSetViewProps) {
       accessibilityLabel={`Serie ${set.setNumber}: ${formatWeightKg(
         set.weightKg,
       )}, ${set.reps} ${set.reps === 1 ? "repetición" : "repeticiones"}${
-        extraReps > 0 ? `, ${extraReps} por encima del objetivo` : ""
-      }`}
+        set.reps === 0 ? ", no completada" : ""
+      }${extraReps > 0 ? `, ${extraReps} por encima del objetivo` : ""}`}
       accessible
       style={styles.setRow}
     >
@@ -186,6 +187,12 @@ export function WorkoutSetView({ set, plannedRepsMax }: WorkoutSetViewProps) {
       {extraReps > 0 ? (
         <View style={styles.extraPill}>
           <Text style={styles.extraPillText}>+{extraReps}</Text>
+        </View>
+      ) : null}
+
+      {set.reps === 0 ? (
+        <View style={styles.incompletePill}>
+          <Text style={styles.incompletePillText}>No completada</Text>
         </View>
       ) : null}
     </View>
@@ -423,6 +430,23 @@ const styles = StyleSheet.create({
     color: workoutSummaryColors.onAction,
     fontFamily: fonts.extraBold,
     fontSize: 11,
+    fontWeight: "normal",
+  },
+  incompletePill: {
+    alignItems: "center",
+    backgroundColor: workoutSummaryColors.surfaceMuted,
+    borderColor: workoutSummaryColors.border,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: "center",
+    minHeight: 24,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  incompletePillText: {
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.bold,
+    fontSize: 10,
     fontWeight: "normal",
   },
 });

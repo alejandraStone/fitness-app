@@ -107,6 +107,30 @@ describe('validateWorkoutFormValues', () => {
     });
   });
 
+  it('accepts an explicit zero as an attempted set that was not completed', () => {
+    const values = validValues();
+    values[0].sets[1].reps = '0';
+
+    const result = validateWorkoutFormValues(createContext(), values);
+
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          order: 0,
+          sets: [
+            { setNumber: 1, weightKg: 80, reps: 8 },
+            { setNumber: 2, weightKg: 82.5, reps: 0 },
+          ],
+        },
+        {
+          order: 1,
+          sets: [{ setNumber: 1, weightKg: 0, reps: 12 }],
+        },
+      ],
+    });
+  });
+
   it('rejects empty repetitions and never converts them to zero', () => {
     const values = validValues();
     values[0].sets[0].reps = '   ';
@@ -122,7 +146,8 @@ describe('validateWorkoutFormValues', () => {
       {
         field: 'exercises[0].sets[0].reps',
         code: 'workout.set.reps.invalid',
-        message: 'Las repeticiones deben ser un número entero mayor que cero.',
+        message:
+          'Las repeticiones deben ser un número entero mayor o igual que cero.',
       },
     ]);
   });
@@ -149,10 +174,10 @@ describe('validateWorkoutFormValues', () => {
     ]);
   });
 
-  it('rejects non-integer and zero repetitions', () => {
+  it('rejects non-integer and negative repetitions', () => {
     const values = validValues();
     values[0].sets[0].reps = '7.5';
-    values[0].sets[1].reps = '0';
+    values[0].sets[1].reps = '-1';
 
     const result = validateWorkoutFormValues(createContext(), values);
 
@@ -203,18 +228,42 @@ describe('validateWorkoutFormValues', () => {
 });
 
 describe('createRecordingFormValues', () => {
-  it('prefills planned weights and leaves every repetition empty', () => {
+  it('prefills planned weights and the planned minimum repetitions', () => {
     expect(createRecordingFormValues(createContext())).toEqual([
       {
         sets: [
-          { weightKg: '75', reps: '' },
-          { weightKg: '75', reps: '' },
+          { weightKg: '75', reps: '8' },
+          { weightKg: '75', reps: '8' },
         ],
       },
       {
-        sets: [{ weightKg: '30', reps: '' }],
+        sets: [{ weightKg: '30', reps: '10' }],
       },
     ]);
+  });
+
+  it('validates the prefilled values without any user edit', () => {
+    expect(
+      validateWorkoutFormValues(
+        createContext(),
+        createRecordingFormValues(createContext()),
+      ),
+    ).toEqual({
+      ok: true,
+      value: [
+        {
+          order: 0,
+          sets: [
+            { setNumber: 1, weightKg: 75, reps: 8 },
+            { setNumber: 2, weightKg: 75, reps: 8 },
+          ],
+        },
+        {
+          order: 1,
+          sets: [{ setNumber: 1, weightKg: 30, reps: 10 }],
+        },
+      ],
+    });
   });
 });
 

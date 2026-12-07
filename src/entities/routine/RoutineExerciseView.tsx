@@ -1,10 +1,16 @@
-import { StyleSheet, View } from 'react-native';
-import { List, Text } from 'react-native-paper';
+import { StyleSheet, View } from "react-native";
+import { Icon, Text } from "react-native-paper";
 
-import type { RoutineExercise } from '../../domain/routines';
-import { Card } from '../../shared/ui/Card';
-import { colors, spacing } from '../../shared/ui/theme';
-import { formatRepRange, formatSetCount, formatWeightKg } from './format';
+import type { RoutineExercise } from "../../domain/routines";
+import { Card } from "../../shared/ui/Card";
+import {
+  fonts,
+  radii,
+  spacing,
+  workoutSummaryColors,
+} from "../../shared/ui/theme";
+import { formatRepRange, formatSetCount, formatWeightKg } from "./format";
+import { RoutineExerciseIllustration } from "./RoutineExerciseIllustration";
 
 export interface RoutineExerciseViewProps {
   exercise: RoutineExercise;
@@ -13,7 +19,13 @@ export interface RoutineExerciseViewProps {
   onPress?: () => void;
 }
 
-/** Read-only presentation of one configured exercise entry. */
+/**
+ * Read-only presentation of one configured exercise entry.
+ *
+ * The card mirrors the Routine Detail mockup: a circular dumbbell thumbnail,
+ * the numbered exercise name, its planned sets and repetition range, the
+ * planned weight as a soft pill and a chevron when the entry is editable.
+ */
 export function RoutineExerciseView({
   exercise,
   index,
@@ -25,60 +37,108 @@ export function RoutineExerciseView({
         onPress === undefined ? undefined : `Editar ${exercise.name}`
       }
       onPress={onPress}
+      style={styles.card}
     >
-      <View style={styles.heading}>
-        <Text style={styles.name} variant="titleMedium">
-          {index + 1}. {exercise.name}
-        </Text>
-        <Text style={styles.weight} variant="labelLarge">
-          {formatWeightKg(exercise.targetWeightKg)}
-        </Text>
-        {onPress !== undefined ? (
-          <List.Icon
-            color={colors.textMuted}
-            icon="chevron-right"
-            style={styles.chevron}
-          />
-        ) : null}
+      <View style={styles.row}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={styles.thumbnail}
+        >
+          <RoutineExerciseIllustration />
+        </View>
+
+        <View style={styles.textGroup}>
+          <Text numberOfLines={2} style={styles.name}>
+            {index + 1}. {exercise.name}
+          </Text>
+          <Text style={styles.meta}>
+            {formatSetCount(exercise.targetSets)} ·{" "}
+            {formatRepRange(exercise.targetRepsMin, exercise.targetRepsMax)}
+          </Text>
+          {exercise.notes !== undefined ? (
+            <Text style={styles.notes}>Nota: {exercise.notes}</Text>
+          ) : null}
+        </View>
+
+        <View style={styles.trailing}>
+          <View style={styles.weightPill}>
+            <Text style={styles.weight}>
+              {formatWeightKg(exercise.targetWeightKg)}
+            </Text>
+          </View>
+          {onPress === undefined ? null : (
+            <Icon
+              color={workoutSummaryColors.textMuted}
+              size={20}
+              source="chevron-right"
+            />
+          )}
+        </View>
       </View>
-      <Text style={styles.meta} variant="bodySmall">
-        {formatSetCount(exercise.targetSets)} ·{' '}
-        {formatRepRange(exercise.targetRepsMin, exercise.targetRepsMax)}
-      </Text>
-      {exercise.notes !== undefined ? (
-        <Text style={styles.notes} variant="bodySmall">
-          Nota: {exercise.notes}
-        </Text>
-      ) : null}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
+  card: {
+    borderRadius: radii.xl,
+  },
+  row: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
+  },
+  thumbnail: {
+    flexShrink: 0,
+    height: 60,
+    width: 60,
+  },
+  textGroup: {
+    flex: 1,
+    gap: 3,
+    minWidth: 0,
   },
   name: {
-    flex: 1,
-    color: colors.text,
-    fontWeight: '700',
-  },
-  weight: {
-    color: colors.text,
-    fontWeight: '700',
-  },
-  chevron: {
-    margin: 0,
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: 16,
+    fontWeight: "normal",
+    letterSpacing: -0.2,
+    lineHeight: 21,
   },
   meta: {
-    color: colors.text,
-    lineHeight: 20,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
   },
   notes: {
-    color: colors.textMuted,
-    fontStyle: 'italic',
-    lineHeight: 20,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    fontStyle: "italic",
+    lineHeight: 17,
+  },
+  trailing: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexShrink: 0,
+    gap: 4,
+  },
+  weightPill: {
+    backgroundColor: workoutSummaryColors.actionSoft,
+    borderRadius: radii.pill,
+    justifyContent: "center",
+    minHeight: 30,
+    paddingHorizontal: 10,
+  },
+  weight: {
+    color: workoutSummaryColors.action,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    fontWeight: "normal",
+    lineHeight: 16,
   },
 });

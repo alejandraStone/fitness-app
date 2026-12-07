@@ -6,6 +6,7 @@ import Svg, { Path } from "react-native-svg";
 
 import type { Routine } from "../../../domain/routines";
 import { RoutineSummaryCard } from "../../../entities/routine/RoutineSummaryCard";
+import { RoutineWaveBackdrop } from "../../../entities/routine/RoutineWaveBackdrop";
 import { CompletedWorkoutIllustration } from "../../../features/workout-detail";
 import { useRoutineServices } from "../../../providers/RoutineServicesProvider";
 import { AppButton } from "../../../shared/ui/AppButton";
@@ -204,45 +205,24 @@ function RoutineListHeader({ onCreate }: RoutineListHeaderProps) {
 function RoutinesIntroBanner() {
   return (
     <View style={styles.introBanner}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={styles.introWaveRight}
-      />
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={styles.introWaveRightAccent}
-      />
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={styles.introWaveLeft}
-      />
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={styles.introWaveLeftAccent}
-      />
+      <RoutineWaveBackdrop variant="banner" />
 
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={styles.introIllustration}
-      >
-        <CompletedWorkoutIllustration />
-      </View>
+      <View style={styles.introBannerContent}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={styles.introIllustration}
+        >
+          <CompletedWorkoutIllustration />
+        </View>
 
-      <View style={styles.introText}>
-        <Text style={styles.introTitle}>Tus rutinas{"\n"}a un clic</Text>
-        <Text style={styles.introSubtitle}>
-          Crea y gestiona tus rutinas de entrenamiento.
-        </Text>
+        <View style={styles.introText}>
+          <Text style={styles.introTitle}>Tus rutinas{"\n"}a un clic</Text>
+          <Text style={styles.introSubtitle}>
+            Crea y gestiona tus rutinas de entrenamiento.
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -303,65 +283,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   introBanner: {
-    alignItems: "center",
     backgroundColor: workoutSummaryColors.actionSoft,
     borderRadius: radii.xl,
-    flexDirection: "row",
-    gap: spacing.md,
     marginBottom: spacing.md,
     marginTop: spacing.md,
     minHeight: 108,
     overflow: "hidden",
+  },
+  introBannerContent: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.md,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
-  },
-  introWaveRight: {
-    backgroundColor: workoutSummaryColors.infoSoft,
-    borderBottomLeftRadius: 95,
-    borderTopLeftRadius: 40,
-    height: 120,
-    opacity: 0.9,
-    position: "absolute",
-    right: -40,
-    top: -52,
-    transform: [{ rotate: "-8deg" }],
-    width: 190,
-  },
-  introWaveRightAccent: {
-    backgroundColor: workoutSummaryColors.info,
-    borderBottomLeftRadius: 75,
-    borderTopLeftRadius: 30,
-    height: 90,
-    opacity: 0.1,
-    position: "absolute",
-    right: -25,
-    top: -38,
-    transform: [{ rotate: "-11deg" }],
-    width: 160,
-  },
-  introWaveLeft: {
-    backgroundColor: workoutSummaryColors.info,
-    borderBottomRightRadius: 35,
-    borderTopRightRadius: 95,
-    bottom: -45,
-    height: 100,
-    left: -55,
-    opacity: 0.2,
-    position: "absolute",
-    transform: [{ rotate: "5deg" }],
-    width: 200,
-  },
-  introWaveLeftAccent: {
-    backgroundColor: workoutSummaryColors.infoSoft,
-    borderBottomRightRadius: 25,
-    borderTopRightRadius: 70,
-    bottom: -30,
-    height: 75,
-    left: -35,
-    opacity: 0.6,
-    position: "absolute",
-    transform: [{ rotate: "9deg" }],
-    width: 160,
   },
   introIllustration: {
     flexShrink: 0,

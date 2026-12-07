@@ -164,7 +164,7 @@ describe('updateWorkoutActuals', () => {
     const stored = createWorkout();
     const repository = createRepository(stored);
     const candidate = cloneWorkout(stored);
-    candidate.exercises[0].sets[0].reps = 0;
+    candidate.exercises[0].sets[0].reps = -1;
     candidate.exercises[0].sets[1].weightKg = -5;
 
     const result = await updateWorkoutActuals(
@@ -179,7 +179,8 @@ describe('updateWorkoutActuals', () => {
         {
           field: 'exercises[0].sets[0].reps',
           code: 'workout.set.reps.invalid',
-          message: 'Las repeticiones deben ser un número entero mayor que cero.',
+          message:
+            'Las repeticiones deben ser un número entero mayor o igual que cero.',
         },
         {
           field: 'exercises[0].sets[1].weightKg',

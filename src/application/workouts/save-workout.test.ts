@@ -247,7 +247,7 @@ describe('saveWorkout', () => {
           {
             sets: [
               { weightKg: 80, reps: 8 },
-              { weightKg: 82.5, reps: 0 },
+              { weightKg: 82.5, reps: -1 },
             ],
           },
           {
@@ -266,7 +266,7 @@ describe('saveWorkout', () => {
           field: 'exercises[0].sets[1].reps',
           code: 'workout.set.reps.invalid',
           message:
-            'Las repeticiones deben ser un número entero mayor que cero.',
+            'Las repeticiones deben ser un número entero mayor o igual que cero.',
         },
       ],
     });

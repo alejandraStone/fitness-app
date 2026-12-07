@@ -1,13 +1,18 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import { Button, Icon, Text } from "react-native-paper";
+import { Button, Icon, Text, TouchableRipple } from "react-native-paper";
 
 import type { Routine, RoutineAssignment } from "../../../domain/routines";
 import { isoWeekdayOf } from "../../../domain/routines";
 import { formatLongDate } from "../../../entities/calendar/format";
-import { formatRecurringWeekdays } from "../../../entities/routine/format";
+import {
+  formatRecurringWeekdays,
+  formatWeekdays,
+} from "../../../entities/routine/format";
 import { RoutineExerciseView } from "../../../entities/routine/RoutineExerciseView";
+import { RoutineHeroIllustration } from "../../../entities/routine/RoutineHeroIllustration";
+import { RoutineWaveBackdrop } from "../../../entities/routine/RoutineWaveBackdrop";
 import { summarizeRoutine } from "../../../entities/routine/summary";
 import { getAssignmentRemovalCopy } from "../../../features/scheduling";
 import { useRoutineServices } from "../../../providers/RoutineServicesProvider";
@@ -19,7 +24,14 @@ import { ErrorBanner } from "../../../shared/ui/ErrorBanner";
 import { ErrorState } from "../../../shared/ui/ErrorState";
 import { LoadingState } from "../../../shared/ui/LoadingState";
 import { Screen } from "../../../shared/ui/Screen";
-import { colors, fontSizes, radii, spacing } from "../../../shared/ui/theme";
+import {
+  colors,
+  fonts,
+  fontSizes,
+  radii,
+  spacing,
+  workoutSummaryColors,
+} from "../../../shared/ui/theme";
 
 type LoadStatus = "loading" | "ready" | "notFound" | "error";
 
@@ -150,6 +162,13 @@ export default function RoutineDetailScreen() {
   }
 
   const summary = summarizeRoutine(routine.exercises);
+  const uniqueWeekdays = new Set(routine.weekdays);
+  const recurrenceSummary =
+    uniqueWeekdays.size === 0
+      ? "Sin repetir"
+      : uniqueWeekdays.size === 7
+        ? "Todos los días"
+        : formatWeekdays(routine.weekdays);
   const removalCopy =
     pendingRemoval === null
       ? null
@@ -161,168 +180,184 @@ export default function RoutineDetailScreen() {
     <>
       <Screen>
         <ScrollView contentContainerStyle={styles.content}>
-          <Card>
-            <Text style={styles.name} variant="headlineMedium">
-              {routine.name}
-            </Text>
+          <View style={styles.heroCard}>
+            <RoutineWaveBackdrop variant="hero" />
 
-            <View style={styles.statsRow}>
-              <SummaryStat
-                icon="dumbbell"
-                label="Ejercicios"
-                value={summary.exerciseCount}
-              />
-              <SummaryStat
-                icon="layers-outline"
-                label="Series"
-                value={summary.totalSets}
-              />
-              <SummaryStat
-                accessibilityLabel={`Reps planificadas: ${summary.totalReps}, calculadas con el mínimo de cada ejercicio`}
-                icon="repeat"
-                label="Reps"
-                value={summary.totalReps}
-              />
+            <View style={styles.heroContent}>
+              <View style={styles.heroRow}>
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  pointerEvents="none"
+                  style={styles.heroIllustration}
+                >
+                  <RoutineHeroIllustration />
+                </View>
+
+                <View style={styles.heroText}>
+                  <Text style={styles.heroName}>{routine.name}</Text>
+                  <Text style={styles.heroSubtitle}>
+                    Tu rutina de entrenamiento personalizada
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.statsRow}>
+                <SummaryStat
+                  icon="dumbbell"
+                  label="Ejercicios"
+                  value={summary.exerciseCount}
+                />
+                <SummaryStat
+                  icon="layers-outline"
+                  label="Series"
+                  value={summary.totalSets}
+                />
+                <SummaryStat
+                  accessibilityLabel={`Reps planificadas: ${summary.totalReps}, calculadas con el mínimo de cada ejercicio`}
+                  icon="repeat"
+                  label="Reps"
+                  value={summary.totalReps}
+                />
+              </View>
             </View>
-          </Card>
+          </View>
 
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle} variant="titleLarge">
-              Programación
-            </Text>
-            <Card>
-              <View style={styles.scheduleBlock}>
-                <View style={styles.scheduleHeading}>
-                  <View style={styles.scheduleLabelRow}>
-                    <Icon
-                      color={colors.primary}
-                      size={18}
-                      source="calendar-sync-outline"
-                    />
-                    <Text style={styles.scheduleLabel} variant="titleSmall">
-                      Se repite
-                    </Text>
-                  </View>
-                  <Button
-                    accessibilityLabel="Editar días recurrentes"
-                    compact
-                    contentStyle={styles.compactAction}
-                    icon="pencil-outline"
-                    mode="text"
-                    onPress={() => {
-                      router.push({
-                        pathname: "/sheets/recurring-days",
-                        params: { routineId: routine.id },
-                      });
-                    }}
-                  >
-                    Editar
-                  </Button>
-                </View>
-                <Text style={styles.scheduleValue} variant="bodyMedium">
-                  {formatRecurringWeekdays(routine.weekdays)}
-                </Text>
-                {routine.weekdays.length === 0 ? null : null}
+          <View style={styles.scheduleCard}>
+            <View style={styles.scheduleHeader}>
+              <View style={styles.scheduleHeaderTitle}>
+                <Text style={styles.scheduleTitle}>Programación</Text>
               </View>
 
-              <View style={styles.scheduleDivider} />
-
-              <View style={styles.scheduleBlock}>
-                <View style={styles.scheduleLabelRow}>
+              <TouchableRipple
+                accessibilityHint="Abre la edición de días recurrentes"
+                accessibilityLabel={`Se repite: ${formatRecurringWeekdays(routine.weekdays)}. Editar días recurrentes`}
+                accessibilityRole="button"
+                hitSlop={4}
+                onPress={() => {
+                  router.push({
+                    pathname: "/sheets/recurring-days",
+                    params: { routineId: routine.id },
+                  });
+                }}
+                style={styles.recurrencePill}
+              >
+                <View style={styles.recurrencePillContent}>
                   <Icon
-                    color={colors.primary}
-                    size={18}
-                    source="calendar-edit"
+                    color={workoutSummaryColors.action}
+                    size={15}
+                    source="calendar-sync-outline"
                   />
-                  <Text style={styles.scheduleLabel} variant="titleSmall">
-                    Fechas puntuales
+                  <Text numberOfLines={1} style={styles.recurrencePillText}>
+                    {recurrenceSummary}
                   </Text>
+                  <Icon
+                    color={workoutSummaryColors.action}
+                    size={13}
+                    source="pencil-outline"
+                  />
                 </View>
+              </TouchableRipple>
+            </View>
 
-                {assignmentsError !== null ? (
-                  <>
-                    <ErrorBanner message={assignmentsError} />
-                    <Button
-                      accessibilityLabel="Reintentar carga de fechas puntuales"
-                      contentStyle={styles.compactAction}
-                      icon="refresh"
-                      mode="text"
-                      onPress={() => {
-                        void loadAssignments();
-                      }}
-                    >
-                      Reintentar
-                    </Button>
-                  </>
-                ) : assignments === null ? (
-                  <View style={styles.assignmentsStatus}>
-                    <ActivityIndicator color={colors.primary} size={18} />
-                    <Text style={styles.helper} variant="bodySmall">
-                      Cargando fechas…
-                    </Text>
-                  </View>
-                ) : assignments.length === 0 ? (
-                  <Text style={styles.helper} variant="bodySmall">
-                    Sin fechas puntuales.
-                  </Text>
-                ) : (
-                  <View style={styles.assignments}>
-                    {assignments.map((assignment, index) => {
-                      const recurring = routine.weekdays.includes(
-                        isoWeekdayOf(assignment.date),
-                      );
+            <View style={styles.scheduleDivider} />
 
-                      return (
-                        <View
-                          key={assignment.id}
-                          style={[
-                            styles.assignmentRow,
-                            index > 0 && styles.assignmentRowDivider,
-                          ]}
-                        >
-                          <View style={styles.assignmentText}>
-                            <Text
-                              style={styles.assignmentDate}
-                              variant="bodyMedium"
-                            >
-                              {formatLongDate(assignment.date)}
-                            </Text>
-                            {recurring ? (
-                              <Text style={styles.helper} variant="bodySmall">
-                                También se repite este día.
-                              </Text>
-                            ) : null}
-                          </View>
-                          <Button
-                            accessibilityLabel={`Quitar la rutina del ${formatLongDate(assignment.date)}`}
-                            compact
-                            contentStyle={styles.compactAction}
-                            disabled={removingAssignmentId !== null}
-                            loading={removingAssignmentId === assignment.id}
-                            mode="text"
-                            onPress={() => {
-                              setRemoveError(null);
-                              setPendingRemoval(assignment);
-                            }}
-                            textColor={colors.danger}
-                          >
-                            Quitar
-                          </Button>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
+            <View style={styles.assignmentsHeader}>
+              <Icon
+                color={workoutSummaryColors.action}
+                size={19}
+                source="calendar-edit"
+              />
+              <Text style={styles.assignmentsTitle}>Fechas puntuales</Text>
+            </View>
+
+            {assignmentsError !== null ? (
+              <>
+                <ErrorBanner message={assignmentsError} />
+                <Button
+                  accessibilityLabel="Reintentar carga de fechas puntuales"
+                  contentStyle={styles.compactAction}
+                  icon="refresh"
+                  mode="text"
+                  onPress={() => {
+                    void loadAssignments();
+                  }}
+                >
+                  Reintentar
+                </Button>
+              </>
+            ) : assignments === null ? (
+              <View style={styles.assignmentsStatus}>
+                <ActivityIndicator
+                  color={workoutSummaryColors.action}
+                  size={18}
+                />
+                <Text style={styles.helper}>Cargando fechas…</Text>
               </View>
-            </Card>
+            ) : assignments.length === 0 ? (
+              <Text style={styles.emptyAssignments}>Sin fechas puntuales.</Text>
+            ) : (
+              <View style={styles.assignments}>
+                {assignments.map((assignment, index) => {
+                  const recurring = routine.weekdays.includes(
+                    isoWeekdayOf(assignment.date),
+                  );
+
+                  return (
+                    <View
+                      key={assignment.id}
+                      style={[
+                        styles.assignmentRow,
+                        index > 0 && styles.assignmentRowDivider,
+                      ]}
+                    >
+                      <View style={styles.assignmentText}>
+                        <Text style={styles.assignmentDate}>
+                          {formatLongDate(assignment.date)}
+                        </Text>
+                        {recurring ? (
+                          <Text style={styles.assignmentHelper}>
+                            También se repite este día.
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Button
+                        accessibilityLabel={`Quitar la rutina del ${formatLongDate(assignment.date)}`}
+                        buttonColor={workoutSummaryColors.dangerSoft}
+                        contentStyle={styles.removeButtonContent}
+                        disabled={removingAssignmentId !== null}
+                        labelStyle={styles.removeButtonLabel}
+                        loading={removingAssignmentId === assignment.id}
+                        mode="contained"
+                        onPress={() => {
+                          setRemoveError(null);
+                          setPendingRemoval(assignment);
+                        }}
+                        style={styles.removeButton}
+                        textColor={workoutSummaryColors.dangerText}
+                      >
+                        Quitar
+                      </Button>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle} variant="titleLarge">
-                Ejercicios
-              </Text>
-              <Text style={styles.sectionCount} variant="labelLarge">
+            <View style={styles.exercisesHeader}>
+              <View style={styles.exercisesTitleGroup}>
+                <Text style={styles.exercisesTitle}>Ejercicios</Text>
+              </View>
+
+              <Text
+                accessibilityLabel={`${routine.exercises.length} ${
+                  routine.exercises.length === 1 ? "ejercicio" : "ejercicios"
+                }`}
+                accessible
+                style={styles.exercisesCount}
+              >
                 {routine.exercises.length}
               </Text>
             </View>
@@ -353,6 +388,7 @@ export default function RoutineDetailScreen() {
             )}
 
             <AppButton
+              contentStyle={styles.addExerciseContent}
               icon="plus"
               label="Añadir más ejercicios"
               onPress={() => {
@@ -407,13 +443,11 @@ function SummaryStat({
       accessible
       style={styles.stat}
     >
-      <Icon color={colors.primary} size={20} source={icon} />
-      <Text style={styles.statValue} variant="titleLarge">
-        {value}
-      </Text>
-      <Text style={styles.statLabel} variant="labelSmall">
-        {label}
-      </Text>
+      <View style={styles.statIcon}>
+        <Icon color={workoutSummaryColors.action} size={17} source={icon} />
+      </View>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
@@ -423,83 +457,214 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.lg,
   },
-  name: {
-    color: colors.text,
-    fontWeight: "800",
-    letterSpacing: -0.4,
+  heroCard: {
+    backgroundColor: workoutSummaryColors.infoSoft,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  heroContent: {
+    gap: spacing.lg,
+    padding: spacing.lg,
+  },
+  heroRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  heroIllustration: {
+    flexShrink: 0,
+    height: 118,
+    width: 122,
+  },
+  heroText: {
+    flex: 1,
+    gap: 4,
+    minWidth: 0,
+  },
+  heroName: {
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: fontSizes.title,
+    fontWeight: "normal",
+    letterSpacing: -0.5,
+    lineHeight: 32,
+  },
+  heroSubtitle: {
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 21,
   },
   statsRow: {
     flexDirection: "row",
     gap: spacing.sm,
   },
   stat: {
-    flex: 1,
     alignItems: "center",
-    gap: 2,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: workoutSummaryColors.surface,
+    borderColor: workoutSummaryColors.border,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    flex: 1,
+    gap: 1,
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.sm,
   },
+  statIcon: {
+    alignItems: "center",
+    backgroundColor: workoutSummaryColors.accentSoft,
+    borderRadius: radii.pill,
+    height: 30,
+    justifyContent: "center",
+    marginBottom: 4,
+    width: 30,
+  },
   statValue: {
-    color: colors.text,
-    fontWeight: "800",
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: 21,
+    fontWeight: "normal",
+    letterSpacing: -0.3,
+    lineHeight: 25,
   },
   statLabel: {
-    color: colors.textMuted,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    fontWeight: "normal",
+    lineHeight: 14,
     textAlign: "center",
   },
   section: {
     gap: spacing.md,
   },
-  sectionHeader: {
-    flexDirection: "row",
+  exercisesHeader: {
     alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
     justifyContent: "space-between",
   },
-  sectionTitle: {
-    color: colors.text,
-    fontWeight: "800",
-    letterSpacing: -0.3,
+  exercisesTitleGroup: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
   },
-  sectionCount: {
-    color: colors.textMuted,
-    fontWeight: "700",
-    backgroundColor: colors.surfaceMuted,
+  exercisesIconCircle: {
+    alignItems: "center",
+    backgroundColor: workoutSummaryColors.accentSoft,
     borderRadius: radii.pill,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
+  },
+  exercisesTitle: {
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: fontSizes.heading,
+    fontWeight: "normal",
+    letterSpacing: -0.3,
+    lineHeight: 26,
+    marginLeft: spacing.lg,
+  },
+  exercisesCount: {
+    backgroundColor: workoutSummaryColors.actionSoft,
+    borderRadius: radii.pill,
+    color: workoutSummaryColors.action,
+    fontFamily: fonts.extraBold,
+    fontSize: fontSizes.small,
+    fontWeight: "normal",
+    lineHeight: 19,
+    minWidth: 36,
     overflow: "hidden",
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: spacing.sm,
+    textAlign: "center",
+    marginRight: spacing.lg,
   },
-  scheduleBlock: {
-    gap: spacing.sm,
+  addExerciseContent: {
+    minHeight: 52,
   },
-  scheduleHeading: {
-    flexDirection: "row",
+  scheduleCard: {
+    backgroundColor: workoutSummaryColors.surface,
+    borderColor: workoutSummaryColors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    gap: spacing.md,
+    padding: spacing.lg,
+  },
+  scheduleHeader: {
     alignItems: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
     justifyContent: "space-between",
-    gap: spacing.sm,
   },
-  scheduleLabelRow: {
-    flexDirection: "row",
+  scheduleHeaderTitle: {
     alignItems: "center",
-    gap: spacing.xs,
+    flexDirection: "row",
+    flexShrink: 0,
+    gap: spacing.sm,
+    minWidth: 0,
   },
-  scheduleLabel: {
-    color: colors.text,
-    fontWeight: "700",
+  scheduleIconCircle: {
+    alignItems: "center",
+    backgroundColor: workoutSummaryColors.accentSoft,
+    borderRadius: radii.pill,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
   },
-  scheduleValue: {
-    color: colors.text,
-    fontWeight: "600",
+  scheduleTitle: {
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: fontSizes.heading,
+    fontWeight: "normal",
+    letterSpacing: -0.3,
+    lineHeight: 26,
+  },
+  recurrencePill: {
+    backgroundColor: workoutSummaryColors.actionSoft,
+    borderRadius: radii.pill,
+    flexShrink: 0,
+    justifyContent: "center",
+    minHeight: 36,
+    paddingHorizontal: 10,
+  },
+  recurrencePillContent: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 5,
+  },
+  recurrencePillText: {
+    color: workoutSummaryColors.action,
+    flexShrink: 1,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    fontWeight: "normal",
+    lineHeight: 16,
   },
   scheduleDivider: {
+    borderTopColor: workoutSummaryColors.border,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
-    marginVertical: spacing.md,
+  },
+  assignmentsHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.xs,
+  },
+  assignmentsTitle: {
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.extraBold,
+    fontSize: fontSizes.subheading,
+    fontWeight: "normal",
+    letterSpacing: -0.2,
+    lineHeight: 22,
   },
   helper: {
-    color: colors.textMuted,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
     fontSize: fontSizes.small,
     lineHeight: 20,
   },
@@ -518,19 +683,49 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.md,
   },
   assignmentRowDivider: {
+    borderTopColor: workoutSummaryColors.border,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   assignmentText: {
     flex: 1,
     gap: 2,
+    minWidth: 0,
   },
   assignmentDate: {
-    color: colors.text,
-    fontWeight: "600",
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    fontWeight: "normal",
+    lineHeight: 20,
+  },
+  assignmentHelper: {
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  emptyAssignments: {
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.small,
+    lineHeight: 20,
+  },
+  removeButton: {
+    borderRadius: radii.pill,
+    elevation: 0,
+  },
+  removeButtonContent: {
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+  },
+  removeButtonLabel: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    fontWeight: "normal",
+    marginVertical: 0,
   },
   emptyText: {
     color: colors.textMuted,

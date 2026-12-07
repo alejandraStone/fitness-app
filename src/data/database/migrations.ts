@@ -176,6 +176,33 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 5,
+    name: 'allow_zero_reps_for_incomplete_sets',
+    up: `
+      CREATE TABLE sets_v5 (
+        id TEXT PRIMARY KEY NOT NULL,
+        workout_exercise_id TEXT NOT NULL,
+        set_number INTEGER NOT NULL CHECK (set_number > 0),
+        weight_kg REAL NOT NULL CHECK (weight_kg >= 0),
+        reps INTEGER NOT NULL CHECK (reps >= 0),
+        FOREIGN KEY (workout_exercise_id)
+          REFERENCES workout_exercises(id) ON DELETE CASCADE,
+        UNIQUE (workout_exercise_id, set_number)
+      );
+
+      INSERT INTO sets_v5 (id, workout_exercise_id, set_number, weight_kg, reps)
+      SELECT id, workout_exercise_id, set_number, weight_kg, reps
+      FROM sets;
+
+      DROP TABLE sets;
+
+      ALTER TABLE sets_v5 RENAME TO sets;
+
+      CREATE INDEX IF NOT EXISTS idx_sets_workout_exercise_id
+        ON sets (workout_exercise_id);
+    `,
+  },
 ];
 
 /**

@@ -66,6 +66,8 @@ An exercise qualifies only when:
 - The workout exercise contains exactly `plannedSets` sets.
 - Every set has `reps >= plannedRepsMax`.
 
+A set recorded with zero repetitions was attempted but not completed and therefore MUST NOT qualify, even when every planned set is present.
+
 Exceeding the planned maximum is valid and MUST NOT invalidate the recommendation.
 
 Eligibility MUST use the planned values stored in the workout snapshot and the actual recorded sets. It MUST NOT use the current routine targets as performance data.
@@ -376,7 +378,7 @@ Workout Detail remains the primary presentation because it shows the recommendat
 - `docs/architecture/database.md` Section 6 defines progression data as derived from saved workouts.
 - `docs/desing/screens.md` defines Workout Detail, Home, Routine Detail, and future Progress screens.
 - `docs/desing/design-system.md` defines visual and accessibility conventions.
-- Workout Records guarantees that every saved workout contains all planned sets with positive repetitions.
+- Workout Records guarantees that every saved workout contains all planned sets with non-negative repetitions. A zero repetition value explicitly means an attempted set that was not completed and never qualifies for a recommendation.
 - Workout dates and saved timestamps are immutable after saving.
 - Weight unit selection remains deferred; planned and actual weights are stored and displayed in kilograms.
 - The Progress tab, Exercise Progress, charts, and personal records remain future work.

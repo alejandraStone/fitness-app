@@ -102,20 +102,21 @@ For each exercise, the screen MUST show:
 For every planned set:
 
 - Weight MUST be prefilled with the planned weight.
-- Repetitions MUST start empty.
+- Repetitions MUST start at the planned minimum.
 - Weight and repetitions MUST be editable independently.
 - Actual weight MUST NOT update the routine's planned weight.
 
 The user MUST NOT be able to add sets, remove sets, skip sets, add exercises, remove exercises, or save a partial workout.
 
-All planned sets MUST have valid repetitions before saving.
+All planned sets MUST have valid non-negative repetition values before saving.
 
 Validation rules:
 
 - Actual weight MUST be a non-negative number.
 - Zero kilograms MUST represent an exercise without external load.
-- Repetitions MUST be positive integers.
-- Every planned set MUST contain repetitions.
+- Repetitions MUST be non-negative integers.
+- A repetition value of `0` explicitly represents a set that was attempted but not completed. It is valid recorded data.
+- Every planned set MUST contain an explicit repetition value; empty input MUST NOT be converted to zero.
 
 Invalid input MUST prevent saving and MUST be presented with clear inline feedback in Spanish.
 
@@ -179,6 +180,8 @@ Workout Detail MUST display the saved historical record:
 - Actual weight and repetitions for every set.
 - Summary of exercise count, total sets, and total repetitions.
 - Action to edit the recorded performance.
+
+The exercise completion count MUST include only sets with repetitions greater than zero. A set recorded with zero repetitions MUST be presented as attempted but not completed and MUST NOT mark its exercise as complete. The summary's total sets MAY count every recorded set, including zero-repetition attempts, but MUST NOT present those sets as completed.
 
 Workout Detail MUST remain readable if the source routine no longer exists.
 
@@ -316,6 +319,10 @@ Interactive controls MUST have clear accessibility labels and usable touch targe
 **When** any planned set has missing or invalid repetitions,
 
 **Then** the workout MUST NOT be saved and the invalid fields MUST show Spanish validation feedback.
+
+**Given** a planned set has an explicit repetition value of zero,
+
+**Then** the workout MUST be saveable, the set MUST be persisted as attempted but not completed, and its exercise MUST NOT appear complete.
 
 ### AC-05: Save atomically
 

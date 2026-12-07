@@ -221,17 +221,18 @@ Set
 - `workout_exercise_id`: required reference to `WorkoutExercise`.
 - `set_number`: positive and unique within its workout exercise.
 - `weight_kg`: actual external load in kilograms.
-- `reps`: actual repetitions performed.
+- `reps`: actual repetitions performed; a non-negative integer.
 
 Validation:
 - `weight_kg` must be non-negative.
-- `reps` must be present and valid before saving.
+- `reps` must be a non-negative integer before saving.
+- `reps = 0` explicitly represents a set that was attempted but not completed. It is valid recorded data and must not be treated as missing input.
 - `0 kg` represents a set without external load, not missing data.
 - Actual values must never be inferred from planned targets.
 
-The recording flow creates one set entry per planned set, preloads its planned weight, and leaves repetitions empty until entered.
+The recording flow creates one set entry per planned set, preloads its planned weight and planned minimum repetitions, and lets the user adjust both values.
 
-Every planned set must have valid repetitions before saving. V1 does not support saving skipped sets, incomplete workouts, or a different number of sets from the planned configuration.
+Every planned set must have a valid repetition value before saving. V1 does not support saving skipped sets, incomplete workouts, or a different number of sets from the planned configuration. A set recorded with zero repetitions remains part of the workout, counts as a recorded set, and contributes zero repetitions to totals and training volume.
 
 Each set's actual weight is editable independently. Changing an actual weight must not update the routine's planned weight.
 
@@ -284,7 +285,7 @@ Required invariants:
 4. Historical snapshots do not depend on the current routine.
 5. Planned targets and actual performance remain separate.
 6. All persisted weights use kilograms.
-7. Saved workouts contain valid repetitions for every planned set.
+7. Saved workouts contain valid non-negative repetitions for every planned set.
 8. Exercise and workout ordering is deterministic.
 9. At most one saved workout exists per routine and date.
 10. Derived metrics are consistent with saved workout data.
@@ -356,7 +357,7 @@ Derived metrics:
 - **Personal records:** maximum external weight and highest repetitions at a given external weight, with achievement dates.
 - **Progression recommendations:** comparison of actual repetitions against the maximum target captured for each planned set.
 
-Only saved workouts contribute to these calculations. Saved workouts contain all planned sets with valid repetitions. Weekly aggregates and Home recommendations are derived on read; they are never persisted.
+Only saved workouts contribute to these calculations. Saved workouts contain all planned sets with valid non-negative repetitions. Weekly aggregates and Home recommendations are derived on read; they are never persisted.
 
 For exercises without external load, repetition records may be established at `0 kg`. A maximum external-load record of `0 kg` must not be presented as a meaningful maximum-load achievement.
 

@@ -124,9 +124,11 @@ Recording starts from an existing routine and does not require a real-time sessi
 For each exercise:
 - All planned sets appear on a single screen.
 - Each set's weight is prefilled with the planned weight. If no external weight was planned, it defaults to zero.
-- Repetition inputs start empty.
+- Repetition inputs start at the planned minimum.
 - Weight and repetitions can be edited independently for each set.
-- Repetitions must be entered for every planned set before the workout can be saved.
+- A repetition value of `0` explicitly records a set that was attempted but not completed. Empty input is still invalid and is never converted to zero.
+- Every planned set must have a valid non-negative integer repetition value before the workout can be saved.
+- The exercise completion counter counts only sets with repetitions greater than zero. A zero-repetition set never completes its exercise.
 - The user cannot save a partial workout, skip planned sets, or record a different number of sets from the routine.
 - Recording actual performance does not automatically change the routine's planned configuration.
 
@@ -152,10 +154,11 @@ Each saved workout preserves a snapshot of:
 - Exercise names and order.
 - Planned sets, repetition range, and planned weight.
 - Relevant exercise notes.
-- Actual weight and repetitions recorded for every set.
+- Actual weight and repetitions recorded for every set, including attempted sets recorded with zero repetitions.
 
 Requirements:
 - Historical views must use the saved snapshot rather than the routine's current configuration.
+- A zero-repetition set remains in history as an attempted set. It counts as a recorded set, adds zero repetitions to totals, and must never be presented as completed.
 - Editing a routine must not rewrite historical workouts.
 - Permanently deleting a routine must not delete its saved workouts or historical snapshots.
 - Editing a saved workout changes its actual performance data, not its original planned configuration.
@@ -176,6 +179,7 @@ Example: a routine specifies 4 sets of 6–8 repetitions at 75 kg.
 
 Requirements:
 - A recommendation is generated when every planned set has valid recorded data and reaches at least the maximum target repetitions.
+- A set recorded with zero repetitions was attempted but not completed and never qualifies for a recommendation.
 - Exceeding the maximum target is valid and does not invalidate the recommendation.
 - Recommendations are advisory. The application never increases the planned weight automatically.
 - The application does not prescribe a specific weight increment.
@@ -272,7 +276,7 @@ Requirements:
 11. The calendar distinguishes scheduled routines from saved workouts.
 12. The user can record a workout from an existing routine for any past date.
 13. A saved workout's date cannot be edited.
-14. The recording screen preloads each set's planned weight and requires repetitions for every planned set before saving.
+14. The recording screen preloads each set's planned weight and planned minimum repetitions, and requires a non-negative integer repetition value for every planned set before saving. Zero records an attempted set that was not completed.
 15. Changes to a routine do not alter the configuration already captured by an ongoing recording.
 16. The previous session result appears during recording when available.
 17. After saving, the workout detail screen opens.
@@ -302,7 +306,7 @@ Requirements:
 - **Weekly scheduling:** recurring assignment of a routine to weekdays.
 - **One-time assignment:** assignment of a routine to a specific date.
 - **Workout:** saved record of actual performance from a routine.
-- **Set:** a performance entry containing external weight and repetitions.
+- **Set:** a performance entry containing external weight and repetitions. A set recorded with zero repetitions was attempted but not completed.
 - **Historical snapshot:** copy of the routine and exercise configuration captured for a workout.
 - **Progression:** evolution of recorded performance over time.
 - **Progression chart:** temporal representation of actual recorded performance for an exercise.

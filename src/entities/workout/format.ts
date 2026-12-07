@@ -46,6 +46,16 @@ export function formatExerciseUsedWeight(
     : 'Varios pesos';
 }
 
+/**
+ * Counts recorded sets that were actually completed.
+ *
+ * A set recorded with zero repetitions was attempted but not completed, so it
+ * does not count toward exercise completion.
+ */
+export function countCompletedSets(sets: readonly WorkoutSet[]): number {
+  return sets.filter((set) => set.reps > 0).length;
+}
+
 /** Formats the concise history summary `N ejercicios · N series`. */
 export function formatWorkoutHistorySummary(
   summary: Pick<WorkoutSummary, 'exerciseCount' | 'totalSets'>,

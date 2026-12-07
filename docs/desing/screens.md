@@ -169,9 +169,10 @@ Records actual performance for an existing routine on a selected date.
 - The selected Home date becomes the workout date and cannot be changed on this screen or after saving.
 - All of the routine's exercise entries are shown in configured order. Each shows: name and optional note, planned sets, target repetition range, planned weight, and one recording row per planned set.
 - At the start of recording, the app captures a snapshot of the routine and exercise configuration. Later routine changes do not modify it.
-- For every planned set, weight is prefilled from the planned weight and repetitions start blank. Both are editable independently.
+- For every planned set, weight is prefilled from the planned weight and repetitions start at the planned minimum. Both are editable independently.
+- Each exercise presents its sets as a compact table with one `Serie` / `Peso (kg)` / `Reps` column header and one row per planned set. Repetitions use a `−` / `+` stepper with 44-pixel touch targets and an optional direct numeric entry. Each set starts with the planned minimum; the stepper adjusts by one down to zero and never below it, and the value can be cleared and typed again.
 - The previous saved result for the same exercise is shown when available, including its date, weights and repetitions. Matching uses the historical exercise-name snapshot, ignores leading/trailing whitespace and letter case, and considers only workouts strictly before the selected date. The most recently saved result wins when dates are equal.
-- Repetitions must be entered for every planned set before saving. Invalid weights and repetitions produce inline Spanish feedback on the affected fields.
+- Every planned set must have a non-negative integer repetition value before saving. A value of `0` explicitly means the set was attempted but not completed; empty input remains invalid and is never converted to zero. Invalid weights and repetitions produce inline Spanish feedback below the affected set row.
 - Not supported in V1: partial saves, skipping sets or exercises, adding or removing sets, editing the routine from this flow, and recording without an existing routine.
 - Saving persists the workout and its historical exercise configuration together as one operation. If saving fails, nothing is left partially saved and the draft remains available for retry.
 - A routine can have at most one saved workout per date. When one already exists, Home shows `Ver entrenamiento` instead of starting another recording.
@@ -192,12 +193,12 @@ Contains:
 - a single progression block between the hero and the exercise list when recommendations are pending;
 - the `Ejercicios realizados` heading with a lavender count badge;
 - one cream, rounded exercise card per recorded exercise, in historical order and without numbering;
-- in each collapsed exercise card: an original lime and lavender thumbnail, the exercise name, planned sets and repetition range, the weight actually used and a factual completion pill such as `3 de 3 series`;
-- expanding a card reveals its snapshot note and one soft-lavender set row per recorded set with the actual weight and repetitions;
+- in each collapsed exercise card: an original lime and lavender thumbnail, the exercise name, planned sets and repetition range, the weight actually used and a factual completion pill such as `3 de 3 series`; the pill counts only sets with repetitions greater than zero, so an exercise with a zero-repetition set shows `2 de 3 series` and never appears complete;
+- expanding a card reveals its snapshot note and one soft-lavender set row per recorded set with the actual weight and repetitions; a set recorded with zero repetitions shows `No completada`;
 - a sticky lime `Finalizar` action with a dark brown check, above the bottom safe area;
 - no routine-level delete action and no editable workout date.
 
-The completion pill uses the lime action color when every planned set has a recorded result and a quiet cream surface with a brown outline otherwise. It never duplicates a recommendation or prescribes an increment. Exercise cards expose no `Aumentar peso`, `Mantener peso` or `Decidir después` actions.
+The completion pill uses the lime action color when every planned set has a recorded result with at least one repetition and a quiet cream surface with a brown outline otherwise. A zero-repetition set is still part of the statistics strip's recorded-set total but is never presented as completed. The pill never duplicates a recommendation or prescribes an increment. Exercise cards expose no `Aumentar peso`, `Mantener peso` or `Decidir después` actions.
 
 The detail stays readable if the source routine was edited or permanently deleted, because every displayed value comes from the saved snapshot. The screen reloads on focus so edits and routine changes appear immediately, and provides Spanish loading, not-found and retryable error states. `Finalizar` reuses the screen's leave behavior: it returns to the previous screen when possible and otherwise opens Workout History.
 
@@ -326,7 +327,7 @@ Only the sheets in the inventory exist. If the implementer believes another one 
 
 ### Technical contract
 
-- Independent sheets (S2, S3, S4) are Expo Router routes with `presentation: 'formSheet'`. S5 uses the same presentation with a full-height detent.
+- Independent sheets (S2, S3, S4) are Expo Router routes with `presentation: 'formSheet'`. S2 and S5 use a full-height detent; S3 and S4 fit their content.
 - S1 is a route sheet when opened from Routine Detail. During routine creation it uses the same content embedded in S5 so unsaved input is preserved; this is the only approved embedded-sheet exception.
 - Do not install `@gorhom/bottom-sheet` or any other bottom-sheet library. The only manual drag gesture is the embedded S1 handle, approved so the draft form can be dismissed like a native sheet. It is limited to the handle area and must not compete with the form's scroll gesture.
 - Before coding, check the Expo Router documentation for the installed SDK and confirm the options used: `sheetAllowedDetents`, `sheetGrabberVisible`, `sheetCornerRadius`.
@@ -345,7 +346,7 @@ Only the sheets in the inventory exist. If the implementer believes another one 
 | ID | Origin | Trigger | Content | Detents |
 |----|--------|---------|---------|---------|
 | S1 | Routine Detail (route sheet); routine creation (embedded sheet) | `Añadir más ejercicios` (create) or tapping an entry (edit, prefilled) | Exercise name, optional note, planned sets, target repetition range, planned weight. In edit mode, a remove action confirmed with the in-app dialog. `Cancelar` and `Guardar` sit on either side of the title. During creation, saving the first exercise creates the routine and opens Routine Detail; `Cancelar` returns to S5. | `[0.6, 1]` |
-| S2 | Home | `Usar una rutina` (date without routines) or `Añadir` (date with routines) | Step 1: choose a routine, with `Crear rutina` available. Step 2: `Solo este día` or `Repetir cada semana` with weekday selection. Rules are defined in Home. | `[0.6, 1]` |
+| S2 | Home | `Usar una rutina` (date without routines) or `Añadir` (date with routines) | Step 1: choose a routine, with `Crear rutina` available. Step 2: `Solo este día` or `Repetir cada semana` with weekday selection. Rules are defined in Home. | `[1]` |
 | S3 | Routines list | Duplicate icon on a routine card | Target date. Creates `<original name> COPIA` as defined in Routines. The target-date content scrolls on small screens. After saving, returns to Routines without opening the copy. | `fitToContents` |
 | S4 | Routine Detail | Edit recurring weekdays | Seven weekday selections. Saves only the routine's recurring weekdays and never changes one-time dates. | `fitToContents` |
 | S5 | Home, Routines and `Crear rutina` in S2 | `Nueva` or `Crear rutina` | Routine name and optional planning (Monday–Sunday) with `Cancelar`/`Continuar` on either side of the title; no exercise section. `Continuar` opens S1 for the first exercise; saving it creates the routine and opens Routine Detail. Creating a routine never assigns the selected date or a one-time assignment. | `[1]` |

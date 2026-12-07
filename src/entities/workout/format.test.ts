@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { WorkoutSet } from '../../domain/workouts';
 import {
+  countCompletedSets,
   formatExerciseUsedWeight,
   formatPersonalImprovement,
   formatRepCount,
@@ -53,6 +54,19 @@ describe('workout presentation formatting', () => {
       'Varios pesos',
     );
     expect(formatExerciseUsedWeight([])).toBe('Sin peso registrado');
+  });
+
+  it('counts only sets completed with at least one repetition', () => {
+    const set = (reps: number): WorkoutSet => ({
+      id: `set-${reps}`,
+      setNumber: 1,
+      weightKg: 50,
+      reps,
+    });
+
+    expect(countCompletedSets([set(8), set(0), set(10)])).toBe(2);
+    expect(countCompletedSets([set(0), set(0)])).toBe(0);
+    expect(countCompletedSets([])).toBe(0);
   });
 
   it('formats volume with Spanish separators and no unnecessary decimals', () => {

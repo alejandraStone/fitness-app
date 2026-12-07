@@ -232,7 +232,7 @@ describe('validateWorkoutPerformance', () => {
     },
   );
 
-  it.each([undefined, null, '', 0, -1, 1.5, '8'])(
+  it.each([undefined, null, '', -1, 1.5, '8'])(
     'rejects invalid actual repetitions %p',
     (reps) => {
       const result = validateWorkoutPerformance(
@@ -256,12 +256,35 @@ describe('validateWorkoutPerformance', () => {
             field: 'exercises[0].sets[0].reps',
             code: 'workout.set.reps.invalid',
             message:
-              'Las repeticiones deben ser un número entero mayor que cero.',
+              'Las repeticiones deben ser un número entero mayor o igual que cero.',
           },
         ],
       });
     },
   );
+
+  it('accepts zero repetitions as an attempted set that was not completed', () => {
+    const result = validateWorkoutPerformance(
+      makeContext([
+        {
+          nameSnapshot: 'Back Squat',
+          order: 0,
+          plannedSets: 1,
+          plannedRepsMin: 6,
+          plannedRepsMax: 8,
+          plannedWeightKg: 75,
+        },
+      ]),
+      [{ sets: [{ weightKg: 75, reps: 0 }] }],
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        { order: 0, sets: [{ setNumber: 1, weightKg: 75, reps: 0 }] },
+      ],
+    });
+  });
 
   it('rejects a missing set', () => {
     const result = validateWorkoutPerformance(squatContext, [
@@ -448,7 +471,7 @@ describe('validateWorkoutPerformance', () => {
           plannedWeightKg: 75,
         },
       ]),
-      [{ sets: [{ weightKg: -5, reps: 0 }] }],
+      [{ sets: [{ weightKg: -5, reps: -1 }] }],
     );
 
     expect(result.ok).toBe(false);

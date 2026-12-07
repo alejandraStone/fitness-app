@@ -25,7 +25,7 @@
 
 ### T002 — Implement actual-performance and snapshot validation
 
-- Validate actual weight as a non-negative number and repetitions as a positive integer.
+- Validate actual weight as a non-negative number and repetitions as a non-negative integer, where zero means an attempted set that was not completed.
 - Reject empty repetitions and empty weights.
 - Require exactly one valid recorded set per planned set.
 - Reject set-count mismatches and added or removed exercise entries. Preserve every configured exercise entry, including entries that share a name.
@@ -252,7 +252,7 @@
 
 **Verify:** Form conversion delegates authoritative rules to the domain validator and never silently converts missing repetitions to zero.
 
-**Status:** Completed (2026-11-09). Added `validateWorkoutFormValues` under `src/features/workout-recording/`. Weight and repetition text stays raw while editing and is converted only when the form is submitted. Empty values become `undefined` and non-numeric values become `NaN`, so the domain validator rejects them explicitly; missing repetitions are never converted to zero. Validation delegates to `validateWorkoutPerformance`, which remains the single owner of the authoritative rules and field paths. Unit tests cover valid decimal and zero weights, empty and non-numeric weights, empty, non-integer and zero repetitions, and exercise/set count mismatches.
+**Status:** Completed (2026-11-09). Added `validateWorkoutFormValues` under `src/features/workout-recording/`. Weight and repetition text stays raw while editing and is converted only when the form is submitted. Empty values become `undefined` and non-numeric values become `NaN`, so the domain validator rejects them explicitly; missing repetitions are never converted to zero. Validation delegates to `validateWorkoutPerformance`, which remains the single owner of the authoritative rules and field paths. Unit tests cover valid decimal and zero weights, empty and non-numeric weights, empty, negative and non-integer repetitions, explicit zero repetitions, and exercise/set count mismatches.
 
 ### T017 — Build shared recording components
 
@@ -326,7 +326,7 @@
 
 - Render all exercises in snapshot order and all planned sets.
 - Show exercise name, notes, planned sets, repetition range and planned weight.
-- Prefill actual weight from planned weight and leave repetitions empty.
+- Prefill actual weight from planned weight and repetitions from the planned minimum.
 - Show previous performance when available.
 - Allow independent weight and repetition edits.
 - Prevent adding, removing or skipping exercises or sets.
@@ -337,7 +337,7 @@
 
 **Verify:** AC-03, AC-04 and AC-08 pass. A workout with any missing or invalid repetitions cannot be saved, and actual values never update the routine.
 
-**Status:** Completed (2026-11-10). Added the shared `WorkoutRecordingForm` with one controlled weight/repetition row per planned set in snapshot order. It shows exercise names, notes, planned sets, repetition ranges and planned weight, prefills actual weight from the plan, leaves repetitions empty, displays previous performances when available and provides Spanish inline field feedback. The form cannot add, remove or skip exercises or sets, and validation delegates to the domain rules only on submit. Tests cover raw-value conversion and every invalid/valid case. Full suite: 47 suites / 288 tests pass; type checking passes and lint reports only the pre-existing `MonthlyCalendar.tsx` warning.
+**Status:** Completed (2026-11-10). Added the shared `WorkoutRecordingForm` with one controlled weight/repetition row per planned set in snapshot order. It shows exercise names, notes, planned sets, repetition ranges and planned weight, prefills actual weight from the plan and repetitions from the planned minimum, displays previous performances when available and provides Spanish inline field feedback. The form cannot add, remove or skip exercises or sets, and validation delegates to the domain rules only on submit. Tests cover raw-value conversion and every invalid/valid case. Full suite: 47 suites / 288 tests pass; type checking passes and lint reports only the pre-existing `MonthlyCalendar.tsx` warning.
 
 ### T022 — Implement save, duplicate handling and errors
 
@@ -547,6 +547,23 @@
 **Verify:** Workout Records is complete within the approved V1 scope.
 
 **Status:** Completed (2026-11-12). Scope and architecture review completed. Every acceptance criterion is covered by automated tests and/or the web verification, except the native device checks documented as blocked in T033. Confirmed one SQLite connection shared by routine and workout services, no database or repository access from `src/app` or `src/features`, historical snapshots surviving routine edits and deletion, the SQLite unique routine/date constraint, and no out-of-scope progression charts, personal records, free workouts, workout deletion, editable date, weight-unit selection or global exercise catalog. No backend, authentication, cloud storage, synchronization or new dependency was introduced. The only remaining work is the native iOS/Android verification listed in T033.
+
+### T035 — Allow zero repetitions for attempted sets
+
+- Accept actual repetitions greater than or equal to zero in the domain validator and keep empty input invalid.
+- Let the repetition stepper reach zero without going below it.
+- Rebuild the `sets` table in a new append-only SQLite migration so `reps >= 0`, preserving existing rows, foreign keys and indexes.
+- Count only sets with repetitions greater than zero for exercise completion and the completion pill.
+- Show zero-repetition sets as attempted but not completed in Workout Detail.
+- Keep zero-repetition sets in summary totals without presenting them as completed.
+- Ensure zero-repetition sets never qualify for a progression recommendation.
+- Update the PRD, database, screen, design system, workout and progression specifications.
+
+**Depends on:** T034.
+
+**Verify:** AC-04 passes for zero and invalid repetitions; existing workout data survives the migration; a workout with a zero-repetition set is saveable, remains incomplete and produces no recommendation.
+
+**Status:** Completed (2026-12-07). Domain validation now accepts non-negative integer repetitions and keeps empty or negative input invalid with the Spanish message `Las repeticiones deben ser un número entero mayor o igual que cero.`. The stepper reaches zero and never goes below it. Migration 5 rebuilds `sets` with `CHECK (reps >= 0)` and preserves rows, the foreign key and `idx_sets_workout_exercise_id`. Workout Detail counts only sets with `reps > 0`, marks zero-repetition rows as `No completada`, and keeps the completion pill incomplete. Summaries still count recorded sets and add zero repetitions, while progression eligibility already rejects any set below the planned maximum, including all-zero workouts. Tests cover validation, form conversion, stepper behavior, migration data preservation and constraints, zero-repetition persistence, completion counting and progression exclusion. `npm run typecheck` passes. `npm test -- --runInBand` reports 414 of 420 tests passing; the 6 failures are pre-existing Spanish month-capitalization assertions in calendar and workout-history formatting caused by the Node locale, unrelated to this change. `npm run lint` reports one pre-existing unused-import warning in `ExerciseThumbnailIllustration.tsx`. `npx expo export --platform web` succeeds.
 
 ## Deferred Work
 

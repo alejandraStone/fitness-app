@@ -86,7 +86,7 @@ export default function RootLayout() {
             />
             <Stack.Screen
               name="sheets/assign-routine"
-              options={sheetOptions([0.6, 1])}
+              options={sheetOptions([1])}
             />
             <Stack.Screen
               name="sheets/duplicate-routine"

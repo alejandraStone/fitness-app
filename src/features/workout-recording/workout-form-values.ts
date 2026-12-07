@@ -29,9 +29,9 @@ export type WorkoutFormValues = WorkoutExerciseFormValues[];
 /**
  * Creates the initial recording values from the captured snapshot.
  *
- * Actual weight starts from the planned weight and repetitions start empty.
- * The routine configuration is only read here; it is never updated by the
- * recording form.
+ * Actual weight starts from the planned weight and repetitions start at the
+ * planned minimum. The routine configuration is only read here; it is never
+ * updated by the recording form.
  */
 export function createRecordingFormValues(
   context: WorkoutRecordingContext,
@@ -39,7 +39,7 @@ export function createRecordingFormValues(
   return context.exercises.map((exercise) => ({
     sets: Array.from({ length: exercise.plannedSets }, () => ({
       weightKg: String(exercise.plannedWeightKg),
-      reps: '',
+      reps: String(exercise.plannedRepsMin),
     })),
   }));
 }

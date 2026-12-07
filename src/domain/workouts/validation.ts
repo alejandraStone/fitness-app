@@ -88,7 +88,8 @@ export function buildWorkoutSnapshot(
  * exercise's sets with its planned set count. A valid result contains exactly
  * one recorded set per planned set; no set can be added, removed or skipped.
  * Empty values are not converted to zero: only an explicit non-negative
- * weight and a positive integer repetition count are accepted.
+ * weight and a non-negative integer repetition count are accepted. Zero
+ * repetitions represent an attempted set that was not completed.
  */
 export function validateWorkoutPerformance(
   context: WorkoutRecordingContext,
@@ -179,7 +180,7 @@ export function validateWorkoutPerformance(
           field: `${setFieldPrefix}.reps`,
           code: 'workout.set.reps.invalid',
           message:
-            'Las repeticiones deben ser un número entero mayor que cero.',
+            'Las repeticiones deben ser un número entero mayor o igual que cero.',
         });
       }
 
@@ -218,11 +219,7 @@ function validateActualWeight(
 function validateActualReps(
   value: unknown,
 ): { ok: true; value: number } | { ok: false } {
-  if (
-    typeof value !== 'number' ||
-    !Number.isSafeInteger(value) ||
-    value <= 0
-  ) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
     return { ok: false };
   }
 

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Icon, Text } from 'react-native-paper';
 
 import type {
   PreviousExercisePerformance,
@@ -9,7 +9,12 @@ import {
   formatSetPerformance,
   formatWorkoutDate,
 } from '../../entities/workout/format';
-import { colors, radii, spacing } from '../../shared/ui/theme';
+import {
+  fonts,
+  radii,
+  spacing,
+  workoutSummaryColors,
+} from '../../shared/ui/theme';
 
 export interface PreviousPerformanceViewProps {
   /** Previous result for the exercise; omit or pass null when none exists. */
@@ -45,12 +50,18 @@ export function PreviousPerformanceView({
       accessible
       style={styles.container}
     >
-      <Text style={styles.title} variant="labelLarge">
-        Último registro
-      </Text>
-      <Text style={styles.date} variant="bodySmall">
-        {date}
-      </Text>
+      <View style={styles.header}>
+        <View style={styles.titleGroup}>
+          <Icon
+            color={workoutSummaryColors.action}
+            size={15}
+            source="history"
+          />
+          <Text style={styles.title}>Último registro</Text>
+        </View>
+        <Text style={styles.date}>{date}</Text>
+      </View>
+
       <View style={styles.sets}>
         {performance.sets.map((set) => (
           <PreviousSetView key={set.setNumber} set={set} />
@@ -63,10 +74,8 @@ export function PreviousPerformanceView({
 function PreviousSetView({ set }: { set: WorkoutSetPerformance }) {
   return (
     <View style={styles.setRow}>
-      <Text style={styles.setNumber} variant="bodySmall">
-        Serie {set.setNumber}
-      </Text>
-      <Text style={styles.setPerformance} variant="bodySmall">
+      <Text style={styles.setNumber}>Serie {set.setNumber}</Text>
+      <Text style={styles.setPerformance}>
         {formatSetPerformance(set.weightKg, set.reps)}
       </Text>
     </View>
@@ -75,34 +84,65 @@ function PreviousSetView({ set }: { set: WorkoutSetPerformance }) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.xs,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: workoutSummaryColors.infoSoft,
+    borderRadius: radii.lg,
+    gap: spacing.sm,
     padding: spacing.md,
   },
+  header: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    justifyContent: 'space-between',
+  },
+  titleGroup: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
+  },
   title: {
-    color: colors.text,
-    fontWeight: '700',
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    fontWeight: 'normal',
+    letterSpacing: 0.1,
+    lineHeight: 16,
   },
   date: {
-    color: colors.textMuted,
-    lineHeight: 20,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    fontWeight: 'normal',
+    lineHeight: 16,
   },
   sets: {
-    gap: 2,
-    marginTop: spacing.xs,
+    gap: 4,
   },
   setRow: {
+    alignItems: 'center',
+    backgroundColor: workoutSummaryColors.surface,
+    borderRadius: radii.md,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     gap: spacing.sm,
+    justifyContent: 'space-between',
+    minHeight: 32,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
   },
   setNumber: {
-    color: colors.textMuted,
+    color: workoutSummaryColors.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    fontWeight: 'normal',
+    lineHeight: 16,
   },
   setPerformance: {
-    color: colors.text,
-    fontWeight: '600',
+    color: workoutSummaryColors.text,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    fontWeight: 'normal',
+    lineHeight: 16,
     textAlign: 'right',
   },
 });

@@ -5,6 +5,7 @@ import {
 import type {
   GestureResponderEvent,
   StyleProp,
+  TextStyle,
   ViewStyle,
 } from 'react-native';
 
@@ -29,6 +30,7 @@ export interface AppButtonProps {
   icon?: ButtonProps['icon'];
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
+  labelStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
 }
 
@@ -93,6 +95,7 @@ export function AppButton({
   icon,
   style,
   contentStyle,
+  labelStyle,
   accessibilityLabel,
 }: AppButtonProps) {
   return (
@@ -101,11 +104,14 @@ export function AppButton({
       contentStyle={[{ minHeight: 44 }, contentStyle]}
       disabled={disabled || loading}
       icon={icon}
-      labelStyle={{
-        fontFamily: fonts.bold,
-        fontWeight: 'normal',
-        letterSpacing: 0.1,
-      }}
+      labelStyle={[
+        {
+          fontFamily: fonts.bold,
+          fontWeight: 'normal',
+          letterSpacing: 0.1,
+        },
+        labelStyle,
+      ]}
       loading={loading}
       onPress={onPress}
       style={[

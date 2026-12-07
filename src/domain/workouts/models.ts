@@ -31,7 +31,10 @@ export interface WorkoutSetPerformance {
   setNumber: number;
   /** Actual external weight in kilograms; non-negative. */
   weightKg: number;
-  /** Actual repetitions performed; positive integer. */
+  /**
+   * Actual repetitions performed; non-negative integer. Zero means the set was
+   * attempted but not completed.
+   */
   reps: number;
 }
 
@@ -118,9 +121,9 @@ export interface WorkoutSummary {
   savedAt: Timestamp;
   /** Number of exercises recorded in the workout. */
   exerciseCount: number;
-  /** Total number of performed sets. */
+  /** Total number of recorded sets, including attempted sets with zero reps. */
   totalSets: number;
-  /** Sum of repetitions across every performed set. */
+  /** Sum of repetitions across every recorded set. */
   totalReps: number;
 }
 

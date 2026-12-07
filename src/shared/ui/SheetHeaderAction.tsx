@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { Button } from 'react-native-paper';
 
-import { colors } from './theme';
+import { colors, fonts } from './theme';
 
 export interface SheetHeaderActionProps {
   label: string;
@@ -51,8 +51,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   label: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    fontWeight: 'normal',
     marginHorizontal: 0,
   },
 });

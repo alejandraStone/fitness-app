@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import {
   Animated,
   Keyboard,
@@ -26,10 +26,19 @@ export interface SheetScaffoldProps {
   children: ReactNode;
   /** Actions shown outside the scroll area. Omit when the content owns them. */
   footer?: ReactNode;
+  /** Overrides the footer padding or border for a screen-specific CTA. */
+  footerStyle?: StyleProp<ViewStyle>;
+  /**
+   * Replaces the default title header with a screen-specific composition.
+   * The custom header owns its own horizontal and safe-area spacing.
+   */
+  header?: ReactNode;
   /** Optional action shown to the left of the title, such as Cancel. */
   headerLeft?: ReactNode;
   /** Optional action shown to the right of the title, such as Save. */
   headerRight?: ReactNode;
+  /** Optional title typography override for migrated screens. */
+  titleStyle?: StyleProp<TextStyle>;
   /** Prevents dismissal while an operation is running. */
   dismissable?: boolean;
   /**
@@ -57,8 +66,11 @@ export function SheetScaffold({
   onClose,
   children,
   footer,
+  footerStyle,
+  header,
   headerLeft,
   headerRight,
+  titleStyle,
   dismissable = true,
   embedded = false,
   fitToContents = false,
@@ -125,15 +137,15 @@ export function SheetScaffold({
       numberOfLines={hasHeaderActions ? 1 : undefined}
       style={
         hasHeaderActions
-          ? styles.headerTitle
-          : [styles.title, iosFormSheetHeaderInset]
+          ? [styles.headerTitle, titleStyle]
+          : [styles.title, iosFormSheetHeaderInset, titleStyle]
       }
       variant="titleLarge"
     >
       {title}
     </Text>
   );
-  const header = hasHeaderActions ? (
+  const defaultHeader = hasHeaderActions ? (
     <View style={[styles.headerRow, iosFormSheetHeaderInset]}>
       <View style={styles.headerSide}>{headerLeft}</View>
       {headerTitle}
@@ -144,6 +156,7 @@ export function SheetScaffold({
   ) : (
     headerTitle
   );
+  const resolvedHeader = header ?? defaultHeader;
 
   if (Platform.OS === 'web') {
     return (
@@ -151,18 +164,31 @@ export function SheetScaffold({
         <Dialog
           dismissable={dismissable}
           onDismiss={onClose}
-          style={styles.webDialog}
+          style={[
+            styles.webDialog,
+            header !== undefined && styles.webDialogWithHeader,
+          ]}
           visible
         >
-          {hasHeaderActions ? (
+          {header !== undefined ? (
             header
+          ) : hasHeaderActions ? (
+            resolvedHeader
           ) : (
-            <Dialog.Title accessibilityRole="header" style={styles.title}>
+            <Dialog.Title
+              accessibilityRole="header"
+              style={[styles.title, titleStyle]}
+            >
               {title}
             </Dialog.Title>
           )}
           {scrollable ? (
-            <Dialog.Content style={styles.webContent}>
+            <Dialog.Content
+              style={[
+                styles.webContent,
+                header !== undefined && styles.webContentFullBleed,
+              ]}
+            >
               <ScrollView
                 contentContainerStyle={[styles.content, contentStyle]}
                 keyboardShouldPersistTaps="handled"
@@ -172,12 +198,17 @@ export function SheetScaffold({
               </ScrollView>
             </Dialog.Content>
           ) : (
-            <Dialog.Content style={styles.webContent}>
+            <Dialog.Content
+              style={[
+                styles.webContent,
+                header !== undefined && styles.webContentFullBleed,
+              ]}
+            >
               {children}
             </Dialog.Content>
           )}
           {footer !== undefined ? (
-            <Dialog.Actions style={styles.webActions}>
+            <Dialog.Actions style={[styles.webActions, footerStyle]}>
               {footer}
             </Dialog.Actions>
           ) : null}
@@ -193,7 +224,7 @@ export function SheetScaffold({
           <View style={styles.handle} />
         </View>
       ) : null}
-      {header}
+      {resolvedHeader}
       {scrollable ? (
         <ScrollView
           contentContainerStyle={[styles.content, contentStyle]}
@@ -211,7 +242,7 @@ export function SheetScaffold({
         <View style={[styles.content, contentStyle]}>{children}</View>
       )}
       {footer !== undefined ? (
-        <View style={styles.footer}>{footer}</View>
+        <View style={[styles.footer, footerStyle]}>{footer}</View>
       ) : null}
     </>
   );
@@ -342,6 +373,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     flexWrap: 'wrap',
     gap: spacing.sm,
+    width: '100%',
   },
   modalRoot: {
     flex: 1,
@@ -387,10 +419,16 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     backgroundColor: colors.surface,
   },
+  webDialogWithHeader: {
+    overflow: 'hidden',
+  },
   webContent: {
     paddingHorizontal: spacing.lg,
     paddingTop: 0,
     paddingBottom: 0,
+  },
+  webContentFullBleed: {
+    paddingHorizontal: 0,
   },
   webActions: {
     paddingHorizontal: spacing.lg,

@@ -27,7 +27,7 @@ Create `src/domain/workouts/` with:
   - `PreviousExercisePerformance`, containing the prior workout date and recorded sets.
 - `validation.ts`
   - Normalize exercise names by trimming, normalizing Unicode composition and lower-casing. Use one helper for both saving and matching.
-  - Validate actual weight as a non-negative number and repetitions as a positive integer.
+  - Validate actual weight as a non-negative number and repetitions as a non-negative integer, where zero records an attempted set that was not completed.
   - Validate that every planned set has exactly one recorded set with valid values.
   - Validate that a recording has all planned exercises and does not add or remove exercises or sets.
   - Build workout snapshots from routine configuration without mutating the routine.
@@ -183,7 +183,7 @@ Register stack screens with Spanish titles:
 
 - Build the shared set-entry form with planned targets, actual value inputs and previous performance.
 - Take the workout date from the Home selection; do not add a date picker to the recording screen.
-- Prefill actual weight from planned weight and leave repetitions empty for recording.
+- Prefill actual weight from planned weight and repetitions from the planned minimum for recording.
 - Prefill actual values from the saved workout for editing.
 - Never write actual values back to the routine's planned configuration.
 - Validate all sets inline before submitting.

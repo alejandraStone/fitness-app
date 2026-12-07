@@ -127,6 +127,20 @@ describe('isQualifyingExercise', () => {
     ).toBe(false);
   });
 
+  it('rejects an attempted set recorded with zero repetitions', () => {
+    expect(
+      isQualifyingExercise(
+        createExercise({
+          sets: [
+            createSet({ id: 'set-1', setNumber: 1, reps: 8 }),
+            createSet({ id: 'set-2', setNumber: 2, reps: 0 }),
+            createSet({ id: 'set-3', setNumber: 3, reps: 8 }),
+          ],
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it('rejects a set-count mismatch', () => {
     expect(
       isQualifyingExercise(
@@ -246,6 +260,22 @@ describe('findPendingRecommendations', () => {
         plannedWeightKg: 50,
       },
     ]);
+  });
+
+  it('returns no recommendation when every set was recorded with zero repetitions', () => {
+    const workout = createWorkout({
+      exercises: [
+        createExercise({
+          sets: [
+            createSet({ id: 'set-1', setNumber: 1, reps: 0 }),
+            createSet({ id: 'set-2', setNumber: 2, reps: 0 }),
+            createSet({ id: 'set-3', setNumber: 3, reps: 0 }),
+          ],
+        }),
+      ],
+    });
+
+    expect(pending(workout, [workout])).toEqual([]);
   });
 
   it('returns one recommendation per qualifying exercise', () => {

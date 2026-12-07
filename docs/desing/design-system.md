@@ -186,6 +186,10 @@ padding.
 
 - `SheetScaffold` owns the outer spacing for every sheet header, body and footer.
   Screens that compose a sheet must not add their own header margins.
+- A screen-specific illustrated header may replace the default title row through
+  the `header` slot. That header owns its horizontal padding, safe-area inset and
+  full-bleed background; the body and footer remain owned by the scaffold. This
+  exception is used by the S2 planning sheet.
 - Header and body content align to `spacing.lg` (16) horizontally. Header
   actions inherit that margin from the scaffold; `SheetHeaderAction` keeps its
   compact internal padding at zero.
@@ -239,7 +243,10 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
   - `SheetHeaderAction` for compact actions in a navigation header or on either
     side of a sheet title, such as `Cancelar`/`Guardar` or
     `Cancelar`/`Continuar`.
-  - `AppTextInput` for outlined fields with field-level error text.
+  - `AppTextInput` for outlined fields with field-level error text. The optional
+    `dense`, `hideLabel` and `hideErrorText` props support compact table rows
+    while keeping the label as the accessibility fallback; defaults are
+    unchanged.
   - `Card` for grouped content.
   - `LoadingState`, `EmptyState`, `ErrorState` and `ErrorBanner` for state
     communication.
@@ -352,6 +359,11 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
   - `Solo este día` for a one-time assignment.
   - `Repetir cada semana` for a weekly repetition that always includes the
     selected weekday.
+- The first step uses the illustrated planning header with the selected date,
+  an informational note about adding several routines and one selectable card
+  per routine. The second step keeps the warm palette, a routine summary and two
+  large selectable planning cards. `Volver` is an outline action and the primary
+  add action stays in the footer.
 - In the weekly option, the selected weekday and the routine's existing
   recurring weekdays are shown as already scheduled and cannot be removed from
   this flow. The user can add other weekdays. Existing one-time assignments are
@@ -388,6 +400,18 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
   performance presentation. Inputs are prefilled with the planned weight when
   recording and with the saved actual values when editing. Neither flow can add,
   remove or skip exercises or sets.
+- A set table renders one `Serie` / `Peso (kg)` / `Reps` column header per
+  exercise, with the set number in a compact column instead of a repeated
+  label. Rows stay flat: no per-row background or outline, and the set number
+  has no bordered box; only the weight field and stepper keep their input
+  surfaces.
+  Repetitions start at the planned minimum and use a `−` / `+` stepper with at
+  least 44-pixel touch targets plus optional direct numeric entry; each button
+  carries its own Spanish accessibility label. The stepper can reach zero,
+  which records an attempted set that was not completed, and never goes below
+  it. Errors render once below the affected row, and the stepper still
+  serializes repetitions as text so the shared validator remains the only owner
+  of the final rules.
 - Workout Detail uses a full-screen celebration composition. The native
   navigation header is hidden; the route renders a custom in-screen header over
   a beige illustrated backdrop with geometric lime and sky-blue rings, speed
@@ -406,11 +430,13 @@ kept with the font files in `assets/fonts/Nunito-OFL.txt`.
   card shows an original lime and lavender thumbnail, the exercise name, planned
   sets and repetition range, a sky-blue `Peso usado` pill and a factual
   completion pill such as `3 de 3 series` or `2 de 3 series`. The completion
-  pill uses the lime action color when complete and a quiet cream surface with a
-  brown outline when incomplete; it never repeats a recommendation. Expanding
+  pill uses the lime action color only when every planned set has at least one
+  recorded repetition and a quiet cream surface with a brown outline otherwise;
+  a zero-repetition set counts as recorded but never as completed. Expanding
   the card reveals the snapshot note and one aligned set row per recorded set on
-  a soft lavender surface, with actual weight, repetitions and any surplus
-  repetitions. Exercise cards expose no progression actions.
+  a soft lavender surface, with actual weight, repetitions, any surplus
+  repetitions and a `No completada` marker for zero-repetition sets. Exercise
+  cards expose no progression actions.
 - A sticky footer above the bottom safe area holds one lime `Finalizar` action
   with a dark brown check. It reuses the screen's existing leave behavior and
   does not introduce a new destination.
